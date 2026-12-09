@@ -1,4 +1,4 @@
-# Core Flask Framework (Python 3.11.x)
+# Core Flask Framework (Python 3.11–3.12)
 Flask==3.0.3
 Werkzeug==3.0.4
 

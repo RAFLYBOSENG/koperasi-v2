@@ -3,7 +3,7 @@ name = "koperasi-simpan-pinjam"
 version = "0.1.0"
 description = "Sistem Informasi Koperasi Simpan Pinjam berbasis Flask, Neon PostgreSQL, dan Vercel"
 readme = "README.md"
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.11,<3.13"
 dependencies = [
     "Flask>=3.0.3,<3.2",
     "Flask-SQLAlchemy>=3.1.1,<3.2",
