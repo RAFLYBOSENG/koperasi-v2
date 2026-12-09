@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}403 Akses Ditolak{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>403 - Akses Ditolak</h1>
+  <p class="subtitle">Anda tidak memiliki hak akses (role) untuk halaman ini.</p>
+  <p><a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Kembali ke Dashboard</a></p>
+</div>
+{% endblock %}

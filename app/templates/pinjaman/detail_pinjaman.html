@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}Detail Pinjaman {{ loan.loan_number }} - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Detail & Proses Pinjaman{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Pinjaman {{ loan.loan_number }}</h1>
+    <p class="subtitle">Pemohon: {{ loan.member.full_name }} ({{ loan.member.member_number }}) • Tanggal Ajuan: {{ loan.application_date | tanggal }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('pinjaman.index') }}" class="btn btn-outline">← Daftar Pinjaman</a>
+    {% if schedules %}
+      <a href="{{ url_for('angsuran.index', loan_id=loan.id) }}" class="btn btn-primary">Lihat Jadwal Angsuran</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if loan.status == LoanStatus.APPROVED and not loan.disbursement %}
+<div class="alert alert-info" role="status">
+  Pinjaman ini sudah disetujui, tetapi belum dicairkan. Jadwal angsuran baru dibuat setelah pencairan diproses.
+</div>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <h2>Ringkasan Pengajuan Pinjaman</h2>
+    <span class="badge {{ 'badge-success' if loan.status in ['approved', 'disbursed', 'paid_off'] else ('badge-danger' if loan.status == 'rejected' else 'badge-warning') }}">
+      {{ loan.status | status_label }}
+    </span>
+  </div>
+  <div class="detail-list">
+    <div class="detail-item"><small>Produk Pinjaman</small><strong>{{ loan.product.name if loan.product else 'Kustom' }}</strong></div>
+    <div class="detail-item"><small>Plafon Pinjaman</small><strong>{{ loan.principal_amount | rupiah }}</strong></div>
+    <div class="detail-item"><small>Suku Bunga</small><strong>{{ (loan.interest_rate|string).replace('.', ',') }}% / bulan ({{ loan.interest_method | title }})</strong></div>
+    <div class="detail-item"><small>Tenor</small><strong>{{ loan.tenor_months }} Bulan</strong></div>
+    <div class="detail-item"><small>Biaya Admin</small><strong>{{ loan.admin_fee | rupiah }}</strong></div>
+    <div class="detail-item"><small>Tujuan</small><strong>{{ loan.purpose or '-' }}</strong></div>
+  </div>
+  {% if loan.decision_notes %}
+  <div class="detail-item" style="margin-top:0.85rem;">
+    <small>Catatan Persetujuan / Penolakan</small>
+    <strong>{{ loan.decision_notes }}</strong>
+  </div>
+  {% endif %}
+</section>
+
+{% if current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] or loan.disbursement %}
+<section class="card">
+  <div class="card-header">
+    <h2>Persetujuan & Pencairan Pinjaman</h2>
+  </div>
+
+  {% if loan.status in [LoanStatus.SUBMITTED, LoanStatus.VERIFIED, LoanStatus.ANALYZED] and current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
+  <form method="post" action="{{ url_for('pinjaman.persetujuan', loan_id=loan.id) }}" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-group">
+      <label for="decision_notes">Catatan Keputusan Ketua / Superadmin</label>
+      <textarea id="decision_notes" name="decision_notes" rows="2" placeholder="Disetujui sesuai plafon / alasan penolakan"></textarea>
+    </div>
+    <div class="actions-cell">
+      <button type="submit" name="decision" value="approve" class="btn btn-success">Setujui Pinjaman</button>
+      <button type="submit" name="decision" value="reject" class="btn btn-danger" data-confirm="Tolak pengajuan pinjaman {{ loan.loan_number }}?">Tolak Pengajuan</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if loan.status == LoanStatus.APPROVED and current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
+  <form method="post" action="{{ url_for('pinjaman.cairkan', loan_id=loan.id) }}" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label for="disbursement_date">Tanggal Pencairan</label>
+        <input type="date" id="disbursement_date" name="disbursement_date" value="{{ today_iso }}" required />
+      </div>
+      <div class="form-group">
+        <label for="disbursement_method">Metode Pencairan</label>
+        <select id="disbursement_method" name="disbursement_method" required>
+          <option value="transfer">Transfer Bank</option>
+          <option value="cash">Tunai</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label for="disbursed_amount">Nominal Dicairkan</label>
+        <div class="input-rupiah-wrap">
+          <span class="input-rupiah-prefix">Rp</span>
+          <input type="text" inputmode="numeric" class="input-rupiah" id="disbursed_amount" name="disbursed_amount" value="{{ loan.principal_amount | angka_id }}" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="reference_number">No. Bukti / Ref Transfer</label>
+        <input type="text" id="reference_number" name="reference_number" placeholder="TRF-XXXX" />
+      </div>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary" data-confirm="Cairkan pinjaman ini? Jadwal angsuran dan mutasi kas keluar akan otomatis dibuat.">
+        Proses Pencairan & Buat Jadwal Angsuran
+      </button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if loan.disbursement %}
+  <div class="detail-list">
+    <div class="detail-item"><small>Tanggal Cair</small><strong>{{ loan.disbursement.disbursement_date | tanggal }}</strong></div>
+    <div class="detail-item"><small>Metode</small><strong>{{ loan.disbursement.disbursement_method | metode_label }}</strong></div>
+    <div class="detail-item"><small>Nominal Cair</small><strong>{{ loan.disbursement.disbursed_amount | rupiah }}</strong></div>
+    <div class="detail-item"><small>No. Referensi</small><strong>{{ loan.disbursement.reference_number or '-' }}</strong></div>
+  </div>
+  {% elif loan.status == LoanStatus.REJECTED %}
+    <p class="text-muted">Pengajuan ini telah ditolak.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if schedules %}
+<section class="card">
+  <div class="card-header">
+    <h2>Jadwal Angsuran ({{ schedules | length }} Cicilan)</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Ke-</th>
+          <th>Jatuh Tempo</th>
+          <th class="text-right">Pokok</th>
+          <th class="text-right">Bunga</th>
+          <th class="text-right">Denda</th>
+          <th class="text-right">Total Tagihan</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sch in schedules %}
+        <tr>
+          <td><strong>#{{ sch.installment_number }}</strong></td>
+          <td>{{ sch.due_date | tanggal }}</td>
+          <td class="text-right">{{ sch.principal_due | rupiah }}</td>
+          <td class="text-right">{{ sch.interest_due | rupiah }}</td>
+          <td class="text-right">{{ sch.penalty_due | rupiah }}</td>
+          <td class="text-right"><strong>{{ sch.total_due | rupiah }}</strong></td>
+          <td>
+            <span class="badge {{ 'badge-success' if sch.status == 'paid' else ('badge-danger' if sch.status == 'overdue' else 'badge-warning') }}">
+              {{ sch.status | status_label }}
+            </span>
+          </td>
+          <td>
+            {% if sch.status != 'paid' %}
+              <a href="{{ url_for('angsuran.bayar', schedule_id=sch.id) }}" class="btn btn-xs btn-primary">Bayar</a>
+            {% else %}
+              <span class="text-muted">Selesai</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

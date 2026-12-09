@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+{% block title %}Laporan & SHU - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Pusat Laporan & SHU{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Laporan Dasar & SHU Koperasi</h1>
+    <p class="subtitle">Rekapitulasi data anggota, simpanan, pinjaman, angsuran, tunggakan, arus kas, dan estimasi SHU dalam Rupiah.</p>
+  </div>
+  <div class="header-actions no-print">
+    <button type="button" onclick="window.print()" class="btn btn-primary">Cetak Laporan</button>
+  </div>
+</div>
+
+<div class="tab-bar no-print">
+  <a class="tab-link {{ 'active' if report_type == 'anggota' else '' }}" href="{{ url_for('laporan.lihat', jenis_laporan='anggota') }}">Anggota</a>
+  <a class="tab-link {{ 'active' if report_type == 'simpanan' else '' }}" href="{{ url_for('laporan.lihat', jenis_laporan='simpanan') }}">Simpanan</a>
+  <a class="tab-link {{ 'active' if report_type == 'pinjaman' else '' }}" href="{{ url_for('laporan.lihat', jenis_laporan='pinjaman') }}">Pinjaman</a>
+  <a class="tab-link {{ 'active' if report_type == 'angsuran' else '' }}" href="{{ url_for('laporan.lihat', jenis_laporan='angsuran') }}">Angsuran</a>
+  <a class="tab-link {{ 'active' if report_type == 'tunggakan' else '' }}" href="{{ url_for('laporan.lihat', jenis_laporan='tunggakan') }}">Tunggakan</a>
+  <a class="tab-link {{ 'active' if report_type == 'kas' else '' }}" href="{{ url_for('laporan.lihat', jenis_laporan='kas') }}">Kas Koperasi</a>
+  <a class="tab-link {{ 'active' if report_type == 'shu' else '' }}" href="{{ url_for('laporan.lihat', jenis_laporan='shu') }}">Estimasi SHU</a>
+</div>
+
+<section class="card no-print">
+  <form method="get" class="filter-bar">
+    {% if report_type == 'shu' %}
+      <label for="fiscal_year">Tahun Buku:</label>
+      <input type="number" id="fiscal_year" name="fiscal_year" value="{{ fiscal_year }}" min="2020" max="2100" />
+    {% elif report_type == 'anggota' %}
+      <select name="status">
+        <option value="all" {% if status == 'all' %}selected{% endif %}>Semua Status Anggota</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Aktif</option>
+        <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Nonaktif</option>
+      </select>
+    {% elif report_type != 'tunggakan' %}
+      <label>Periode:</label>
+      <input type="date" name="start_date" value="{{ start_date }}" />
+      <span>s/d</span>
+      <input type="date" name="end_date" value="{{ end_date }}" />
+    {% endif %}
+    {% if report_type != 'tunggakan' %}
+      <button type="submit" class="btn btn-sm btn-secondary">Terapkan Filter</button>
+    {% else %}
+      <span class="text-muted">Menampilkan seluruh jadwal angsuran yang telah melewati jatuh tempo hingga hari ini.</span>
+    {% endif %}
+  </form>
+</section>
+
+{% if report_type == 'anggota' %}
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Total Anggota</div><div class="kpi-value">{{ data.total_members }} Orang</div></div>
+    <div class="kpi-card kpi-success"><div class="kpi-label">Anggota Aktif</div><div class="kpi-value">{{ data.active_members }} Orang</div></div>
+    <div class="kpi-card kpi-danger"><div class="kpi-label">Anggota Nonaktif</div><div class="kpi-value">{{ data.inactive_members }} Orang</div></div>
+    <div class="kpi-card kpi-info"><div class="kpi-label">Akumulasi Simpanan</div><div class="kpi-value">{{ data.total_savings | rupiah }}</div></div>
+  </div>
+  <section class="card">
+    <div class="card-header"><h2>Laporan Data Anggota</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>No. Anggota</th><th>NIK</th><th>Nama</th><th>Tgl Gabung</th><th>Status</th><th class="text-right">Total Simpanan</th><th>Pinjaman Aktif</th></tr>
+        </thead>
+        <tbody>
+          {% for row in data.rows %}
+          <tr>
+            <td>{{ row.member.member_number }}</td>
+            <td>{{ row.member.nik }}</td>
+            <td><strong>{{ row.member.full_name }}</strong></td>
+            <td>{{ row.member.join_date | tanggal }}</td>
+            <td><span class="badge {{ 'badge-success' if row.member.is_active else 'badge-danger' }}">{{ 'Aktif' if row.member.is_active else 'Nonaktif' }}</span></td>
+            <td class="text-right">{{ row.total_savings | rupiah }}</td>
+            <td>{{ row.active_loans }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="empty-cell">Belum ada data anggota.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif report_type == 'simpanan' %}
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-success"><div class="kpi-label">Total Setoran (Periode)</div><div class="kpi-value">{{ data.total_deposit | rupiah }}</div></div>
+    <div class="kpi-card kpi-warning"><div class="kpi-label">Total Penarikan (Periode)</div><div class="kpi-value">{{ data.total_withdrawal | rupiah }}</div></div>
+    <div class="kpi-card kpi-info"><div class="kpi-label">Mutasi Bersih</div><div class="kpi-value">{{ data.net_mutation | rupiah }}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Saldo Terkini</div><div class="kpi-value">{{ data.total_balance | rupiah }}</div></div>
+  </div>
+  <section class="card">
+    <div class="card-header"><h2>Laporan Transaksi Simpanan Tervalidasi</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Kode Ref</th><th>Tanggal</th><th>Anggota</th><th>Jenis</th><th>Tipe</th><th>Metode</th><th class="text-right">Nominal</th></tr>
+        </thead>
+        <tbody>
+          {% for tx in data.transactions %}
+          <tr>
+            <td>{{ tx.reference_code }}</td>
+            <td>{{ tx.transaction_date | tanggal }}</td>
+            <td>{{ tx.account.member.full_name }}</td>
+            <td>{{ tx.account.savings_type | title }}</td>
+            <td>{{ tx.transaction_type | status_label }}</td>
+            <td>{{ tx.payment_method | metode_label }}</td>
+            <td class="text-right"><strong>{{ tx.amount | rupiah }}</strong></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="empty-cell">Tidak ada transaksi simpanan tervalidasi pada periode ini.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif report_type == 'pinjaman' %}
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Total Pengajuan</div><div class="kpi-value">{{ data.total_loans }} Pinjaman</div></div>
+    <div class="kpi-card kpi-info"><div class="kpi-label">Pinjaman Aktif / Lunas</div><div class="kpi-value">{{ data.active_count }} / {{ data.paid_off_count }}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Plafon Diajukan</div><div class="kpi-value">{{ data.total_requested | rupiah }}</div></div>
+    <div class="kpi-card kpi-success"><div class="kpi-label">Total Dana Dicairkan</div><div class="kpi-value">{{ data.total_disbursed | rupiah }}</div></div>
+  </div>
+  <section class="card">
+    <div class="card-header"><h2>Laporan Pinjaman</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>No. Pinjaman</th><th>Tgl Ajuan</th><th>Anggota</th><th>Produk</th><th class="text-right">Plafon</th><th>Tenor</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for l in data.loans %}
+          <tr>
+            <td>{{ l.loan_number }}</td>
+            <td>{{ l.application_date | tanggal }}</td>
+            <td>{{ l.member.full_name }}</td>
+            <td>{{ l.product.name if l.product else 'Kustom' }}</td>
+            <td class="text-right"><strong>{{ l.principal_amount | rupiah }}</strong></td>
+            <td>{{ l.tenor_months }} bulan ({{ (l.interest_rate|string).replace('.', ',') }}%)</td>
+            <td><span class="badge badge-info">{{ l.status | status_label }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="empty-cell">Belum ada data pinjaman pada periode ini.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif report_type == 'angsuran' %}
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Jumlah Pembayaran Valid</div><div class="kpi-value">{{ data.payment_count }} Transaksi</div></div>
+    <div class="kpi-card kpi-success"><div class="kpi-label">Total Angsuran Masuk</div><div class="kpi-value">{{ data.total_collected | rupiah }}</div></div>
+  </div>
+  <section class="card">
+    <div class="card-header"><h2>Laporan Pembayaran Angsuran</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>No. Kwitansi</th><th>Tanggal Bayar</th><th>No. Pinjaman</th><th>Anggota</th><th>Cicilan Ke</th><th>Metode</th><th class="text-right">Nominal</th></tr>
+        </thead>
+        <tbody>
+          {% for p in data.payments %}
+          <tr>
+            <td>{{ p.receipt_number }}</td>
+            <td>{{ p.payment_date | tanggal }}</td>
+            <td>{{ p.schedule.loan.loan_number }}</td>
+            <td>{{ p.schedule.loan.member.full_name }}</td>
+            <td>#{{ p.schedule.installment_number }}</td>
+            <td>{{ p.payment_method | metode_label }}</td>
+            <td class="text-right"><strong>{{ p.amount_paid | rupiah }}</strong></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="empty-cell">Belum ada pembayaran angsuran tervalidasi pada periode ini.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif report_type == 'tunggakan' %}
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-danger"><div class="kpi-label">Jumlah Cicilan Menunggak</div><div class="kpi-value">{{ data.overdue_count }} Cicilan</div></div>
+    <div class="kpi-card kpi-danger"><div class="kpi-label">Total Nominal Tunggakan</div><div class="kpi-value">{{ data.total_arrears | rupiah }}</div></div>
+  </div>
+  <section class="card">
+    <div class="card-header"><h2>Laporan Tunggakan Angsuran</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>No. Pinjaman</th><th>Anggota</th><th>Cicilan</th><th>Jatuh Tempo</th><th>Telat</th><th class="text-right">Tagihan</th><th class="text-right">Sisa Tunggakan</th></tr>
+        </thead>
+        <tbody>
+          {% for r in data.rows %}
+          <tr>
+            <td>{{ r.schedule.loan.loan_number }}</td>
+            <td>{{ r.schedule.loan.member.full_name }}</td>
+            <td>#{{ r.schedule.installment_number }}</td>
+            <td>{{ r.schedule.due_date | tanggal }}</td>
+            <td><span class="badge badge-danger">{{ r.days_late }} hari</span></td>
+            <td class="text-right">{{ r.schedule.total_due | rupiah }}</td>
+            <td class="text-right"><strong>{{ r.remaining | rupiah }}</strong></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="empty-cell">Tidak ada tunggakan angsuran saat ini.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif report_type == 'kas' %}
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-success"><div class="kpi-label">Total Kas Masuk</div><div class="kpi-value">{{ data.total_income | rupiah }}</div></div>
+    <div class="kpi-card kpi-danger"><div class="kpi-label">Total Kas Keluar</div><div class="kpi-value">{{ data.total_expense | rupiah }}</div></div>
+    <div class="kpi-card kpi-info"><div class="kpi-label">Saldo Bersih Periode</div><div class="kpi-value">{{ data.balance | rupiah }}</div></div>
+  </div>
+  <section class="card">
+    <div class="card-header"><h2>Laporan Arus Kas Koperasi</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>No. Bukti</th><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th class="text-right">Nominal</th></tr>
+        </thead>
+        <tbody>
+          {% for e in data.entries %}
+          <tr>
+            <td>{{ e.voucher_number }}</td>
+            <td>{{ e.transaction_date | tanggal }}</td>
+            <td><span class="badge {{ 'badge-success' if e.flow_type == 'income' else 'badge-danger' }}">{{ e.flow_type | status_label }}</span></td>
+            <td>{{ e.category }}</td>
+            <td>{{ e.description or '-' }}</td>
+            <td class="text-right"><strong>{{ e.amount | rupiah }}</strong></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty-cell">Belum ada mutasi kas pada periode ini.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+{% elif report_type == 'shu' %}
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-success"><div class="kpi-label">Total Pendapatan ({{ data.fiscal_year }})</div><div class="kpi-value">{{ data.total_revenue | rupiah }}</div></div>
+    <div class="kpi-card kpi-danger"><div class="kpi-label">Beban Operasional</div><div class="kpi-value">{{ data.operating_expense | rupiah }}</div></div>
+    <div class="kpi-card kpi-info"><div class="kpi-label">SHU Bersih</div><div class="kpi-value">{{ data.net_shu | rupiah }}</div></div>
+    <div class="kpi-card kpi-success"><div class="kpi-label">SHU untuk Dibagikan</div><div class="kpi-value">{{ data.distributable_shu | rupiah }}</div></div>
+  </div>
+  <div class="grid-2">
+    <section class="card">
+      <div class="card-header"><h2>Rincian Pendapatan & Beban ({{ data.fiscal_year }})</h2></div>
+      <table class="data-table">
+        <tbody>
+          <tr><td>Pendapatan Bunga Angsuran</td><td class="text-right"><strong>{{ data.interest_income | rupiah }}</strong></td></tr>
+          <tr><td>Pendapatan Denda Angsuran</td><td class="text-right"><strong>{{ data.penalty_income | rupiah }}</strong></td></tr>
+          <tr><td>Pendapatan Biaya Admin Pinjaman</td><td class="text-right"><strong>{{ data.admin_fee_income | rupiah }}</strong></td></tr>
+          <tr><td>Pendapatan Operasional Lain</td><td class="text-right"><strong>{{ data.other_income | rupiah }}</strong></td></tr>
+          <tr><td>Beban Operasional Koperasi</td><td class="text-right"><strong>- {{ data.operating_expense | rupiah }}</strong></td></tr>
+          <tr><th>Estimasi SHU Bersih</th><th class="text-right">{{ data.net_shu | rupiah }}</th></tr>
+          <tr><th>SHU untuk Dibagikan</th><th class="text-right">{{ data.distributable_shu | rupiah }}</th></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="card">
+      <div class="card-header"><h2>Komposisi Pembagian SHU</h2></div>
+      <table class="data-table">
+        <thead>
+          <tr><th>No</th><th>Komponen SHU</th><th>Persentase</th><th class="text-right">Alokasi</th></tr>
+        </thead>
+        <tbody>
+          {% for alloc in data.allocations %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ alloc.label }}</td>
+            <td>{{ alloc.percentage }}%</td>
+            <td class="text-right"><strong>{{ alloc.amount | rupiah }}</strong></td>
+          </tr>
+          {% endfor %}
+          <tr>
+            <th colspan="2">Total</th>
+            <th>100%</th>
+            <th class="text-right">{{ data.distributable_shu | rupiah }}</th>
+          </tr>
+        </tbody>
+      </table>
+      <p class="text-muted">Alokasi SHU = SHU untuk dibagikan × persentase komponen.</p>
+    </section>
+  </div>
+{% endif %}
+{% endblock %}

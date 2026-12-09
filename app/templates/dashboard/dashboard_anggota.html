@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard Anggota - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Dashboard Anggota{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Halo, {{ data.member.full_name }}</h1>
+    <p class="subtitle">No. Anggota: {{ data.member.member_number }} • NIK: {{ data.member.nik }} • Bergabung: {{ data.member.join_date | tanggal }}</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('simpanan.index') }}" class="btn btn-success">+ Setor / Tarik Simpanan</a>
+    <a href="{{ url_for('pinjaman.index') }}" class="btn btn-primary">+ Ajukan Pinjaman</a>
+    <a href="{{ url_for('anggota.profil_saya') }}" class="btn btn-outline">Data Pribadi</a>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-success">
+    <div class="kpi-label">Total Simpanan Saya</div>
+    <div class="kpi-value">{{ data.total_simpanan | rupiah }}</div>
+    <div class="kpi-sub">Pokok, Wajib, & Sukarela</div>
+  </div>
+  <div class="kpi-card kpi-info">
+    <div class="kpi-label">Pinjaman Aktif</div>
+    <div class="kpi-value">{{ data.total_pinjaman_aktif | rupiah }}</div>
+    <div class="kpi-sub">{{ data.jumlah_pinjaman_aktif }} pinjaman berjalan</div>
+  </div>
+  <div class="kpi-card kpi-warning">
+    <div class="kpi-label">Sisa Tagihan Cicilan</div>
+    <div class="kpi-value">{{ data.sisa_cicilan | rupiah }}</div>
+    <div class="kpi-sub">{{ data.jumlah_cicilan_belum_lunas }} cicilan belum lunas</div>
+  </div>
+  <div class="kpi-card kpi-danger">
+    <div class="kpi-label">Tunggakan</div>
+    <div class="kpi-value">{{ data.total_tunggakan | rupiah }}</div>
+    <div class="kpi-sub">{{ data.jumlah_tunggakan }} cicilan lewat jatuh tempo</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Estimasi SHU Saya</div>
+    <div class="kpi-value">{{ data.estimasi_shu_saya | rupiah }}</div>
+    <div class="kpi-sub"><a href="{{ url_for('laporan.shu_saya') }}">Lihat rincian SHU →</a></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>Jadwal Cicilan Berikutnya</h2>
+      <a href="{{ url_for('angsuran.index') }}" class="btn btn-xs btn-outline">Semua Cicilan</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Pinjaman</th><th>Cicilan</th><th>Jatuh Tempo</th><th class="text-right">Tagihan</th><th>Status</th><th>Aksi</th></tr>
+        </thead>
+        <tbody>
+          {% for sch in data.unpaid_schedules %}
+          <tr>
+            <td><strong>{{ sch.loan.loan_number }}</strong></td>
+            <td>#{{ sch.installment_number }}</td>
+            <td>{{ sch.due_date | tanggal }}</td>
+            <td class="text-right">{{ sch.total_due | rupiah }}</td>
+            <td><span class="badge {{ 'badge-danger' if sch.status == 'overdue' else 'badge-warning' }}">{{ sch.status | status_label }}</span></td>
+            <td class="actions-cell"><a href="{{ url_for('angsuran.bayar', schedule_id=sch.id) }}" class="btn btn-xs btn-primary">Bayar</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty-cell">Tidak ada tagihan cicilan aktif.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Transaksi Simpanan Terakhir</h2>
+      <a href="{{ url_for('simpanan.index') }}" class="btn btn-xs btn-outline">Kelola Simpanan</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr><th>Kode Ref</th><th>Tanggal</th><th>Jenis</th><th class="text-right">Nominal</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          {% for tx in data.recent_savings %}
+          <tr>
+            <td><strong>{{ tx.reference_code }}</strong></td>
+            <td>{{ tx.transaction_date | tanggal }}</td>
+            <td>{{ tx.transaction_type | status_label }} ({{ tx.account.savings_type | title }})</td>
+            <td class="text-right">{{ tx.amount | rupiah }}</td>
+            <td><span class="badge {{ 'badge-success' if tx.validation_status == 'approved' else ('badge-danger' if tx.validation_status == 'rejected' else 'badge-warning') }}">{{ tx.validation_status | status_label }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">Belum ada riwayat transaksi simpanan.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

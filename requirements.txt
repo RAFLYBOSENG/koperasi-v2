@@ -1,0 +1,23 @@
+# Core Flask Framework (Python 3.11.x)
+Flask==3.0.3
+Werkzeug==3.0.4
+
+# Database ORM & Migration (Neon PostgreSQL)
+SQLAlchemy==2.0.35
+Flask-SQLAlchemy==3.1.1
+Flask-Migrate==4.0.7
+psycopg[binary]==3.2.3
+
+# Authentication, Security & Forms
+Flask-Login==0.6.3
+Flask-WTF==1.2.1
+email-validator==2.2.0
+
+# Email Notification (Modul 10)
+Flask-Mail==0.10.0
+
+# Import / Export Excel ringan untuk Vercel (Modul 9)
+openpyxl==3.1.5
+
+# Environment Variables
+python-dotenv==1.0.1

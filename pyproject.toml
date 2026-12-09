@@ -1,0 +1,24 @@
+[project]
+name = "koperasi-simpan-pinjam"
+version = "0.1.0"
+description = "Sistem Informasi Koperasi Simpan Pinjam berbasis Flask, Neon PostgreSQL, dan Vercel"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "Flask>=3.0.3,<3.2",
+    "Flask-SQLAlchemy>=3.1.1,<3.2",
+    "Flask-Migrate>=4.0.7,<5.0",
+    "Flask-Login>=0.6.3,<0.7",
+    "Flask-WTF>=1.2.1,<1.3",
+    "Flask-Mail>=0.10.0,<0.11",
+    "SQLAlchemy>=2.0.30,<2.1",
+    "psycopg[binary]>=3.1.19,<3.3",
+    "python-dotenv>=1.0.1,<2.0",
+    "openpyxl>=3.1.5,<3.2",
+    "email-validator>=2.2.0,<3.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0,<9.0",
+]

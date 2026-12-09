@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% block title %}Pinjaman - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Pinjaman & Pencairan{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Manajemen Pinjaman</h1>
+    <p class="subtitle">Alur pengajuan, persetujuan Ketua, hingga pencairan dana dalam Rupiah.</p>
+  </div>
+  {% if current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
+  <div class="header-actions">
+    <a href="{{ url_for('pinjaman.master') }}" class="btn btn-outline">Kelola Master Pinjaman</a>
+  </div>
+  {% endif %}
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-warning">
+    <div class="kpi-label">Menunggu Persetujuan</div>
+    <div class="kpi-value">{{ counts.submitted + counts.verified + counts.analyzed }}</div>
+    <div class="kpi-sub">Pengajuan menunggu persetujuan Ketua</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Disetujui (Siap Cair)</div>
+    <div class="kpi-value">{{ counts.approved }}</div>
+    <div class="kpi-sub">Siap pencairan dana</div>
+  </div>
+  <div class="kpi-card kpi-success">
+    <div class="kpi-label">Pinjaman Aktif / Lunas</div>
+    <div class="kpi-value">{{ counts.disbursed }} / {{ counts.paid_off }}</div>
+    <div class="kpi-sub">Aktif berjalan / sudah lunas</div>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Daftar Skema Produk Pinjaman</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Produk Pinjaman</th>
+          <th>Tenor</th>
+          <th>Bunga</th>
+          <th>Sistem Bunga</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><strong>{{ p.name }}</strong></td>
+          <td>{{ p.tenor_display }}</td>
+          <td><strong>{{ p.rate_display }}</strong></td>
+          <td><span class="badge badge-info">Flat</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="empty-cell">Belum ada produk pinjaman aktif.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Form Pengajuan Pinjaman Baru</h2>
+  </div>
+  <form method="post" action="{{ url_for('pinjaman.ajukan') }}" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid-3">
+      {% if current_user.role != UserRole.ANGGOTA %}
+      <div class="form-group">
+        <label for="loan_member">Anggota Pemohon</label>
+        <select id="loan_member" name="member_id" required>
+          <option value="">-- Pilih Anggota Aktif --</option>
+          {% for m in active_members %}
+            <option value="{{ m.id }}">{{ m.member_number }} - {{ m.full_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="loan_product_id">Produk Pinjaman</label>
+        <select id="loan_product_id" name="loan_product_id" required>
+          {% for p in products %}
+            <option
+              value="{{ p.id }}"
+              data-name="{{ p.name }}"
+              data-rate="{{ p.interest_rate }}"
+              data-min-amount="{{ p.min_amount|int }}"
+              data-max-amount="{{ p.max_amount|int }}"
+              data-min-tenor="{{ p.min_tenor }}"
+              data-max-tenor="{{ p.max_tenor }}"
+              data-admin-fee="{{ p.admin_fee_percent }}"
+            >
+              {{ p.name }} — {{ p.tenor_display }} ({{ p.rate_display }} • Flat)
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="application_date">Tanggal Pengajuan</label>
+        <input type="date" id="application_date" name="application_date" value="{{ today_iso }}" required />
+      </div>
+    </div>
+
+    <small id="loan_product_hint" class="text-muted"></small>
+
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label for="principal_amount">Nominal Pinjaman</label>
+        <div class="input-rupiah-wrap">
+          <span class="input-rupiah-prefix">Rp</span>
+          <input type="text" inputmode="numeric" class="input-rupiah" id="principal_amount" name="principal_amount" required placeholder="5.000.000" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="tenor_months">Tenor (Bulan)</label>
+        <input type="number" id="tenor_months" name="tenor_months" min="1" max="120" required placeholder="12" />
+      </div>
+      <div class="form-group">
+        <label for="interest_rate">Suku Bunga (% / bulan • Flat)</label>
+        <input type="number" id="interest_rate" name="interest_rate" min="0" step="0.01" value="1.50" readonly required />
+      </div>
+    </div>
+
+    <div id="loan_simulation_box" class="detail-list" style="display: none;">
+      <div class="detail-item"><small>Cicilan Pokok / Bulan</small><strong id="sim_principal">-</strong></div>
+      <div class="detail-item"><small>Bunga Flat / Bulan</small><strong id="sim_interest">-</strong></div>
+      <div class="detail-item"><small>Estimasi Angsuran / Bulan</small><strong id="sim_monthly">-</strong></div>
+      <div class="detail-item"><small>Total Bunga</small><strong id="sim_interest_total">-</strong></div>
+      <div class="detail-item"><small>Total Pengembalian</small><strong id="sim_total">-</strong></div>
+    </div>
+
+    <div class="form-group">
+      <label for="purpose">Tujuan / Keperluan Pinjaman</label>
+      <input type="text" id="purpose" name="purpose" placeholder="Modal usaha / renovasi / pendidikan" />
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary">Ajukan Pinjaman</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Daftar Pengajuan & Pinjaman ({{ loans | length }})</h2>
+    <form method="get" class="filter-bar">
+      <select name="status">
+        <option value="">Semua Status</option>
+        <option value="submitted" {% if status_filter == 'submitted' %}selected{% endif %}>Diajukan</option>
+        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Disetujui</option>
+        <option value="disbursed" {% if status_filter == 'disbursed' %}selected{% endif %}>Dicairkan / Aktif</option>
+        <option value="paid_off" {% if status_filter == 'paid_off' %}selected{% endif %}>Lunas</option>
+        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Ditolak</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Pinjaman</th>
+          <th>Tgl Pengajuan</th>
+          <th>Anggota</th>
+          <th>Produk</th>
+          <th class="text-right">Plafon (Rupiah)</th>
+          <th>Tenor & Bunga</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for loan in loans %}
+        <tr>
+          <td><a href="{{ url_for('pinjaman.detail', loan_id=loan.id) }}"><strong>{{ loan.loan_number }}</strong></a></td>
+          <td>{{ loan.application_date | tanggal }}</td>
+          <td>{{ loan.member.full_name }}</td>
+          <td>{{ loan.product.name if loan.product else 'Kustom' }}</td>
+          <td class="text-right"><strong>{{ loan.principal_amount | rupiah }}</strong></td>
+          <td>{{ loan.tenor_months }} bulan • {{ (loan.interest_rate|string).replace('.', ',') }}% ({{ loan.interest_method | title }})</td>
+          <td>
+            <span class="badge {{ 'badge-success' if loan.status in ['approved', 'disbursed', 'paid_off'] else ('badge-danger' if loan.status == 'rejected' else 'badge-warning') }}">
+              {{ loan.status | status_label }}
+            </span>
+          </td>
+          <td class="actions-cell">
+            <a href="{{ url_for('pinjaman.detail', loan_id=loan.id) }}" class="btn btn-xs btn-primary">Proses / Detail</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="empty-cell">Belum ada data pengajuan pinjaman.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

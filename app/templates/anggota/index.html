@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}Data Anggota - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Data Anggota{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Data Anggota Koperasi</h1>
+    <p class="subtitle">Kelola registrasi anggota, akun login anggota, dokumen KTP, dan status keanggotaan.</p>
+  </div>
+  {% if current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
+  <div class="header-actions">
+    <a href="{{ url_for('anggota.tambah') }}" class="btn btn-primary">+ Tambah Anggota</a>
+  </div>
+  {% endif %}
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Daftar Anggota ({{ members | length }})</h2>
+    <form method="get" class="filter-bar">
+      <input type="text" name="q" value="{{ search }}" placeholder="Cari nama, NIK, no. anggota..." />
+      <select name="status">
+        <option value="all" {% if status == 'all' %}selected{% endif %}>Semua Status</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Aktif</option>
+        <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Nonaktif</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-secondary">Cari</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Anggota</th>
+          <th>NIK</th>
+          <th>Nama Lengkap</th>
+          <th>Akun Login</th>
+          <th>Kontak</th>
+          <th>Tgl Bergabung</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in members %}
+        <tr>
+          <td><strong>{{ m.member_number }}</strong></td>
+          <td>{{ m.nik }}</td>
+          <td><a href="{{ url_for('anggota.detail', member_id=m.id) }}"><strong>{{ m.full_name }}</strong></a></td>
+          <td>
+            {% if m.user %}
+              <code>{{ m.user.username }}</code>
+            {% else %}
+              <span class="badge badge-warning">Belum ada</span>
+            {% endif %}
+          </td>
+          <td>
+            <div>
+              <div>{{ m.phone or '-' }}</div>
+              {% if m.email %}<small class="text-muted">{{ m.email }}</small>{% endif %}
+            </div>
+          </td>
+          <td>{{ m.join_date | tanggal }}</td>
+          <td>
+            {% if m.is_active %}
+              <span class="badge badge-success">Aktif</span>
+            {% else %}
+              <span class="badge badge-danger">Nonaktif</span>
+            {% endif %}
+          </td>
+          <td class="actions-cell">
+            <a href="{{ url_for('anggota.detail', member_id=m.id) }}" class="btn btn-xs btn-outline">Detail</a>
+            <a href="{{ url_for('anggota.ubah', member_id=m.id) }}" class="btn btn-xs btn-outline">Ubah</a>
+            {% if m.is_active %}
+              <form method="post" action="{{ url_for('anggota.nonaktifkan', member_id=m.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-xs btn-danger-outline" data-confirm="Nonaktifkan anggota {{ m.full_name }}?">Nonaktifkan</button>
+              </form>
+            {% else %}
+              <form method="post" action="{{ url_for('anggota.aktifkan', member_id=m.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-xs btn-success-outline">Aktifkan</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" class="empty-cell">Belum ada data anggota yang sesuai.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

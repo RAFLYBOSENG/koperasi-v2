@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pengingat Jatuh Tempo Angsuran</title>
+</head>
+<body>
+  <h2>Pengingat Jatuh Tempo Angsuran Koperasi</h2>
+  <p>Halo {{ member_name | default('Anggota Koperasi') }},</p>
+  <p>Angsuran Anda jatuh tempo pada <strong>{{ due_date | default('-') }}</strong> sebesar <strong>{{ total_due | default('Rp 0') }}</strong>.</p>
+  <p>Mohon segera melakukan pembayaran dan mengunggah bukti bayar melalui sistem.</p>
+</body>
+</html>

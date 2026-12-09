@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% block title %}Kas Koperasi - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Buku Kas Koperasi{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Kas Koperasi</h1>
+    <p class="subtitle">Pencatatan arus kas otomatis (dalam Rupiah) dari simpanan, pencairan, angsuran, dan kas operasional manual.</p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-success">
+    <div class="kpi-label">Total Pemasukan</div>
+    <div class="kpi-value">{{ totals.total_income | rupiah }}</div>
+  </div>
+  <div class="kpi-card kpi-danger">
+    <div class="kpi-label">Total Pengeluaran</div>
+    <div class="kpi-value">{{ totals.total_expense | rupiah }}</div>
+  </div>
+  <div class="kpi-card kpi-info">
+    <div class="kpi-label">Saldo Kas Bersih</div>
+    <div class="kpi-value">{{ totals.balance | rupiah }}</div>
+  </div>
+</div>
+
+{% if current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
+<section class="card">
+  <div class="card-header">
+    <h2>Catat Kas Operasional Manual</h2>
+  </div>
+  <form method="post" action="{{ url_for('kas.catat') }}" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label for="flow_type">Jenis Arus Kas</label>
+        <select id="flow_type" name="flow_type" required>
+          <option value="income">Pemasukan (Kas Masuk)</option>
+          <option value="expense">Pengeluaran (Kas Keluar)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="category">Kategori</label>
+        <input type="text" id="category" name="category" required placeholder="Biaya Listrik / Modal Awal / ATK" />
+      </div>
+      <div class="form-group">
+        <label for="amount">Nominal</label>
+        <div class="input-rupiah-wrap">
+          <span class="input-rupiah-prefix">Rp</span>
+          <input type="text" inputmode="numeric" class="input-rupiah" id="amount" name="amount" required placeholder="150.000" />
+        </div>
+      </div>
+    </div>
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label for="transaction_date">Tanggal</label>
+        <input type="date" id="transaction_date" name="transaction_date" value="{{ today_iso }}" required />
+      </div>
+      <div class="form-group">
+        <label for="description">Keterangan</label>
+        <input type="text" id="description" name="description" placeholder="Catatan transaksi kas" />
+      </div>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary">Simpan Mutasi Kas</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <div class="card-header">
+    <h2>Mutasi Buku Kas ({{ entries | length }})</h2>
+    <form method="get" class="filter-bar">
+      <select name="flow_type">
+        <option value="">Semua Arus</option>
+        <option value="income" {% if flow_type == 'income' %}selected{% endif %}>Pemasukan</option>
+        <option value="expense" {% if flow_type == 'expense' %}selected{% endif %}>Pengeluaran</option>
+      </select>
+      <input type="date" name="start_date" value="{{ start_date }}" />
+      <input type="date" name="end_date" value="{{ end_date }}" />
+      <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Bukti</th>
+          <th>Tanggal</th>
+          <th>Arus</th>
+          <th>Kategori</th>
+          <th>Sumber</th>
+          <th>Keterangan</th>
+          <th class="text-right">Nominal (Rupiah)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in entries %}
+        <tr>
+          <td><strong>{{ row.voucher_number }}</strong></td>
+          <td>{{ row.transaction_date | tanggal }}</td>
+          <td>
+            <span class="badge {{ 'badge-success' if row.flow_type == 'income' else 'badge-danger' }}">
+              {{ row.flow_type | status_label }}
+            </span>
+          </td>
+          <td>{{ row.category }}</td>
+          <td><span class="badge badge-neutral">{{ (row.reference_module or 'manual') | metode_label }}</span></td>
+          <td>{{ row.description or '-' }}</td>
+          <td class="text-right"><strong>{{ row.amount | rupiah }}</strong></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="empty-cell">Belum ada mutasi kas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+{% block title %}Jadwal & Pembayaran Angsuran - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Jadwal Angsuran & Pembayaran{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Jadwal Angsuran & Pembayaran</h1>
+    <p class="subtitle">Pantau jadwal cicilan pinjaman dalam Rupiah, input pembayaran dengan bukti bayar, dan validasi pelunasan.</p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Sisa Tagihan</div>
+    <div class="kpi-value">{{ total_unpaid | rupiah }}</div>
+    <div class="kpi-sub">Total kewajiban cicilan belum lunas</div>
+  </div>
+  <div class="kpi-card kpi-danger">
+    <div class="kpi-label">Cicilan Menunggak</div>
+    <div class="kpi-value">{{ overdue_count }} Cicilan</div>
+    <div class="kpi-sub">Melewati tanggal jatuh tempo</div>
+  </div>
+  <div class="kpi-card kpi-warning">
+    <div class="kpi-label">Menunggu Validasi Bayar</div>
+    <div class="kpi-value">{{ pending_payments_count }} Transaksi</div>
+    <div class="kpi-sub">Antrean verifikasi Ketua / Superadmin</div>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Jadwal Angsuran ({{ schedules | length }})</h2>
+    <form method="get" class="filter-bar">
+      {% if current_user.role != UserRole.ANGGOTA %}
+      <select name="member_id">
+        <option value="">Semua Anggota</option>
+        {% for m in members %}
+          <option value="{{ m.id }}" {% if selected_member_id == m.id %}selected{% endif %}>{{ m.full_name }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <select name="loan_id">
+        <option value="">Semua Pinjaman</option>
+        {% for l in active_loans %}
+          <option value="{{ l.id }}" {% if selected_loan_id == l.id %}selected{% endif %}>{{ l.loan_number }} - {{ l.member.full_name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status">
+        <option value="">Semua Status</option>
+        <option value="unpaid" {% if selected_status == 'unpaid' %}selected{% endif %}>Belum Bayar</option>
+        <option value="partial" {% if selected_status == 'partial' %}selected{% endif %}>Sebagian</option>
+        <option value="overdue" {% if selected_status == 'overdue' %}selected{% endif %}>Menunggak</option>
+        <option value="paid" {% if selected_status == 'paid' %}selected{% endif %}>Lunas</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Pinjaman</th>
+          <th>Anggota</th>
+          <th>Ke-</th>
+          <th>Jatuh Tempo</th>
+          <th class="text-right">Pokok</th>
+          <th class="text-right">Bunga + Denda</th>
+          <th class="text-right">Total Tagihan</th>
+          <th class="text-right">Terbayar</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sch in schedules %}
+        {% set paid_val = paid_map.get(sch.id, 0) %}
+        <tr>
+          <td><a href="{{ url_for('pinjaman.detail', loan_id=sch.loan_id) }}"><strong>{{ sch.loan.loan_number }}</strong></a></td>
+          <td>{{ sch.loan.member.full_name }}</td>
+          <td><strong>#{{ sch.installment_number }}</strong></td>
+          <td>{{ sch.due_date | tanggal }}</td>
+          <td class="text-right">{{ sch.principal_due | rupiah }}</td>
+          <td class="text-right">{{ (sch.interest_due + sch.penalty_due) | rupiah }}</td>
+          <td class="text-right"><strong>{{ sch.total_due | rupiah }}</strong></td>
+          <td class="text-right">{{ paid_val | rupiah }}</td>
+          <td>
+            <span class="badge {{ 'badge-success' if sch.status == 'paid' else ('badge-danger' if sch.status == 'overdue' else 'badge-warning') }}">
+              {{ sch.status | status_label }}
+            </span>
+          </td>
+          <td>
+            {% if sch.status != 'paid' %}
+              <a href="{{ url_for('angsuran.bayar', schedule_id=sch.id) }}" class="btn btn-xs btn-primary">Bayar</a>
+            {% else %}
+              <span class="text-muted">Lunas</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="empty-cell">Belum ada jadwal angsuran. Jadwal dibuat otomatis setelah pinjaman dicairkan; status disetujui saja belum membuat jadwal.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Riwayat & Validasi Pembayaran Angsuran ({{ payments | length }})</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Kwitansi</th>
+          <th>Tgl Bayar</th>
+          <th>Pinjaman / Cicilan</th>
+          <th>Anggota</th>
+          <th>Metode</th>
+          <th class="text-right">Nominal Bayar</th>
+          <th>Bukti</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pay in payments %}
+        <tr>
+          <td><strong>{{ pay.receipt_number }}</strong></td>
+          <td>{{ pay.payment_date | tanggal }}</td>
+          <td>{{ pay.schedule.loan.loan_number }} (#{{ pay.schedule.installment_number }})</td>
+          <td>{{ pay.schedule.loan.member.full_name }}</td>
+          <td>{{ pay.payment_method | metode_label }}</td>
+          <td class="text-right"><strong>{{ pay.amount_paid | rupiah }}</strong></td>
+          <td>
+            {% if pay.proof_url %}
+              <a href="{{ pay.proof_url }}" target="_blank" class="btn btn-xs btn-outline">Lihat</a>
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {{ 'badge-success' if pay.validation_status == 'approved' else ('badge-danger' if pay.validation_status == 'rejected' else 'badge-warning') }}">
+              {{ pay.validation_status | status_label }}
+            </span>
+          </td>
+          <td class="actions-cell">
+            {% if pay.validation_status == 'pending' and current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
+              <form method="post" action="{{ url_for('angsuran.validasi_pembayaran', payment_id=pay.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="decision" value="approved" />
+                <button type="submit" class="btn btn-xs btn-success">Validasi</button>
+              </form>
+              <form method="post" action="{{ url_for('angsuran.validasi_pembayaran', payment_id=pay.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="decision" value="rejected" />
+                <button type="submit" class="btn btn-xs btn-danger-outline" data-confirm="Tolak pembayaran {{ pay.receipt_number }}?">Tolak</button>
+              </form>
+            {% else %}
+              <small class="text-muted">{{ pay.validator.username if pay.validator else '-' }}</small>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="empty-cell">Belum ada riwayat pembayaran angsuran.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

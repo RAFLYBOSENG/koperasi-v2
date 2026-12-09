@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Manajemen User & Role - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Manajemen User & Role{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Manajemen User & Role</h1>
+    <p class="subtitle">Kelola akun pengguna, penugasan role akses (RBAC), dan status aktif/nonaktif.</p>
+  </div>
+</div>
+
+<div class="grid-1-2">
+  <section class="card" data-mobile-collapsible{% if not edit_user %} data-collapsed-default="true"{% endif %}>
+    <div class="card-header">
+      <h2>{% if edit_user %}Ubah User: {{ edit_user.username }}{% else %}Tambah User Baru{% endif %}</h2>
+      {% if edit_user %}
+        <a href="{{ url_for('auth.manage_users') }}" class="btn btn-sm btn-outline">Batal</a>
+      {% endif %}
+    </div>
+    <form method="post" action="{{ url_for('auth.manage_users') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="form_action" value="{{ 'edit' if edit_user else 'create' }}" />
+      {% if edit_user %}
+        <input type="hidden" name="user_id" value="{{ edit_user.id }}" />
+      {% else %}
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" required placeholder="contoh: bendahara1" />
+        </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="full_name">Nama Lengkap</label>
+        <input type="text" id="full_name" name="full_name" required value="{{ edit_user.full_name if edit_user else '' }}" />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" required value="{{ edit_user.email if edit_user else '' }}" />
+      </div>
+
+      <div class="form-group">
+        <label for="role">Role Akses (3 Role)</label>
+        <select id="role" name="role" required>
+          {% for r in roles %}
+            <option value="{{ r }}" {% if edit_user and (edit_user.role == r or (r == 'superadmin' and edit_user.role == 'admin')) %}selected{% endif %}>
+              {{ UserRole.LABELS.get(r, r | upper) }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password {% if edit_user %}<small class="text-muted">(kosongkan jika tidak diubah)</small>{% endif %}</label>
+        <input type="password" id="password" name="password" {% if not edit_user %}required{% endif %} minlength="6" placeholder="Minimal 6 karakter" />
+      </div>
+
+      <button type="submit" class="btn btn-primary">
+        {% if edit_user %}Simpan Perubahan{% else %}Tambah User{% endif %}
+      </button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Daftar Pengguna ({{ users | length }})</h2>
+      <form method="get" class="filter-bar">
+        <input type="text" name="q" value="{{ search_query }}" placeholder="Cari username/nama..." />
+        <select name="role">
+          <option value="">Semua Role</option>
+          {% for r in roles %}
+            <option value="{{ r }}" {% if role_filter == r %}selected{% endif %}>{{ r | role_label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
+      </form>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Nama Lengkap</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td><strong>{{ u.username }}</strong></td>
+            <td>{{ u.full_name }}</td>
+            <td>{{ u.email }}</td>
+            <td><span class="badge badge-role">{{ u.role | role_label }}</span></td>
+            <td>
+              {% if u.is_active %}
+                <span class="badge badge-success">Aktif</span>
+              {% else %}
+                <span class="badge badge-danger">Nonaktif</span>
+              {% endif %}
+            </td>
+            <td class="actions-cell">
+              <a href="{{ url_for('auth.manage_users', edit=u.id) }}" class="btn btn-xs btn-outline">Ubah</a>
+              <form method="post" action="{{ url_for('auth.toggle_user_status', user_id=u.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-xs {{ 'btn-danger-outline' if u.is_active else 'btn-success-outline' }}" data-confirm="Ubah status aktif user {{ u.username }}?">
+                  {{ 'Nonaktifkan' if u.is_active else 'Aktifkan' }}
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="6" class="empty-cell">Belum ada data pengguna.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

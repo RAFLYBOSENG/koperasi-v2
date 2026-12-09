@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}404 Halaman Tidak Ditemukan{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>404 - Halaman Tidak Ditemukan</h1>
+  <p class="subtitle">Halaman yang Anda cari tidak tersedia.</p>
+  <p><a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Kembali ke Dashboard</a></p>
+</div>
+{% endblock %}

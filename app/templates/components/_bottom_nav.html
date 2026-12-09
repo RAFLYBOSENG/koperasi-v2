@@ -1,0 +1,71 @@
+{% if current_user.is_authenticated %}
+{% set ep = request.endpoint or '' %}
+{% set raw_role = current_user.role if current_user.is_authenticated else '' %}
+{% set role = 'superadmin' if raw_role == 'admin' else raw_role %}
+<nav class="mobile-bottom-nav no-print" aria-label="Navigasi Cepat Mobile">
+  {% if role == UserRole.ANGGOTA %}
+    <a class="bottom-nav-item {{ 'active' if ep.startswith('dashboard.') else '' }}" href="{{ url_for('dashboard.index') }}">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+      </span>
+      <span class="bottom-nav-label">Beranda</span>
+    </a>
+    <a class="bottom-nav-item {{ 'active' if ep.startswith('simpanan.') else '' }}" href="{{ url_for('simpanan.index') }}">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h2"/><path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/></svg>
+      </span>
+      <span class="bottom-nav-label">Simpanan</span>
+    </a>
+    <a class="bottom-nav-item {{ 'active' if ep.startswith('pinjaman.') else '' }}" href="{{ url_for('pinjaman.index') }}">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      </span>
+      <span class="bottom-nav-label">Pinjaman</span>
+    </a>
+    <a class="bottom-nav-item {{ 'active' if ep.startswith('angsuran.') else '' }}" href="{{ url_for('angsuran.index') }}">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+      </span>
+      <span class="bottom-nav-label">Cicilan</span>
+    </a>
+    <a class="bottom-nav-item {{ 'active' if ep.startswith('anggota.') else '' }}" href="{{ url_for('anggota.profil_saya') }}">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      </span>
+      <span class="bottom-nav-label">Profil</span>
+    </a>
+  {% else %}
+    {% set is_drawer_route = ep.startswith('angsuran.') or ep.startswith('kas.') or ep.startswith('laporan.') or ep.startswith('auth.') or ep in ['simpanan.master', 'pinjaman.master'] %}
+    <a class="bottom-nav-item {{ 'active' if ep.startswith('dashboard.') else '' }}" href="{{ url_for('dashboard.index') }}">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+      </span>
+      <span class="bottom-nav-label">Beranda</span>
+    </a>
+    <a class="bottom-nav-item {{ 'active' if ep.startswith('anggota.') else '' }}" href="{{ url_for('anggota.index') }}">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </span>
+      <span class="bottom-nav-label">Anggota</span>
+    </a>
+    <a class="bottom-nav-item {{ 'active' if ep.startswith('simpanan.') and ep != 'simpanan.master' else '' }}" href="{{ url_for('simpanan.index') }}">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M16 13h2"/><path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/></svg>
+      </span>
+      <span class="bottom-nav-label">Simpanan</span>
+    </a>
+    <a class="bottom-nav-item {{ 'active' if ep.startswith('pinjaman.') and ep != 'pinjaman.master' else '' }}" href="{{ url_for('pinjaman.index') }}">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      </span>
+      <span class="bottom-nav-label">Pinjaman</span>
+    </a>
+    <button type="button" class="bottom-nav-item {{ 'active' if is_drawer_route else '' }}" data-open-sidebar aria-label="Buka menu lengkap" aria-expanded="false">
+      <span class="bottom-nav-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+      </span>
+      <span class="bottom-nav-label">Menu</span>
+    </button>
+  {% endif %}
+</nav>
+{% endif %}

@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Estimasi SHU Saya - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Estimasi Sisa Hasil Usaha (SHU) Saya{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Estimasi SHU Anggota ({{ fiscal_year }})</h1>
+    <p class="subtitle">Anggota: {{ member.full_name }} ({{ member.member_number }}) • SHU pasif dibagi rata untuk anggota aktif; SHU aktif dibagi sesuai nilai jasa.</p>
+  </div>
+  <form method="get" class="filter-bar no-print">
+    <label for="fiscal_year">Tahun Buku:</label>
+    <input type="number" id="fiscal_year" name="fiscal_year" value="{{ fiscal_year }}" min="2020" max="2100" />
+    <button type="submit" class="btn btn-sm btn-secondary">Tampilkan</button>
+  </form>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card kpi-success">
+    <div class="kpi-label">Total Estimasi SHU Saya</div>
+    <div class="kpi-value">{{ shu.total_member_shu | rupiah }}</div>
+    <div class="kpi-sub">SHU Pasif + SHU Aktif</div>
+  </div>
+  <div class="kpi-card kpi-info">
+    <div class="kpi-label">SHU Pasif</div>
+    <div class="kpi-value">{{ shu.passive_shu_member | rupiah }}</div>
+    <div class="kpi-sub">Pembagian rata untuk {{ shu.eligible_member_count }} anggota aktif</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">SHU Aktif</div>
+    <div class="kpi-value">{{ shu.active_shu_member | rupiah }}</div>
+    <div class="kpi-sub">Nilai jasa saya {{ shu.member_service_value | rupiah }}</div>
+  </div>
+  <div class="kpi-card kpi-warning">
+    <div class="kpi-label">SHU untuk Dibagikan</div>
+    <div class="kpi-value">{{ shu.distributable_shu | rupiah }}</div>
+    <div class="kpi-sub">Tahun buku {{ fiscal_year }}</div>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2>Rincian Perhitungan SHU Anggota</h2>
+  </div>
+  <table class="data-table">
+    <tbody>
+      <tr>
+        <td>Total SHU Pasif (15%) / Jumlah Anggota yang Berhak</td>
+        <td class="text-right">{{ shu.pool_passive | rupiah }} / {{ shu.eligible_member_count }} anggota</td>
+      </tr>
+      <tr>
+        <td><strong>SHU Pasif per Anggota</strong></td>
+        <td class="text-right"><strong>{{ shu.passive_shu_member | rupiah }}</strong></td>
+      </tr>
+      <tr>
+        <td>Total Simpanan Saya / Total Simpanan Anggota Aktif</td>
+        <td class="text-right">{{ shu.member_savings | rupiah }} / {{ shu.total_coop_savings | rupiah }}</td>
+      </tr>
+      <tr>
+        <td>Bunga Pinjaman yang Saya Bayar / Total Bunga Anggota Aktif</td>
+        <td class="text-right">{{ shu.member_interest_contrib | rupiah }} / {{ shu.total_interest_income | rupiah }}</td>
+      </tr>
+      <tr>
+        <td>Nilai Jasa Saya (Simpanan + Bunga Pinjaman)</td>
+        <td class="text-right">{{ shu.member_service_value | rupiah }}</td>
+      </tr>
+      <tr>
+        <td>Total Nilai Jasa Anggota Aktif</td>
+        <td class="text-right">{{ shu.total_service_value | rupiah }}</td>
+      </tr>
+      <tr>
+        <td>Total SHU Aktif (53%)</td>
+        <td class="text-right">{{ shu.pool_active | rupiah }}</td>
+      </tr>
+      <tr>
+        <td><strong>SHU Aktif Saya (Nilai Jasa Saya / Total Nilai Jasa × Total SHU Aktif)</strong></td>
+        <td class="text-right"><strong>{{ shu.active_shu_member | rupiah }}</strong></td>
+      </tr>
+      <tr>
+        <th>Total Estimasi SHU Diterima</th>
+        <th class="text-right">{{ shu.total_member_shu | rupiah }}</th>
+      </tr>
+    </tbody>
+  </table>
+  <p class="text-muted">Anggota yang berhak dihitung adalah anggota berstatus aktif. Bunga jasa dihitung dari angsuran lunas yang tervalidasi pada tahun buku.</p>
+</section>
+{% endblock %}

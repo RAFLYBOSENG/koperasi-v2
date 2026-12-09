@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Master Simpanan - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Master Jenis Simpanan{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Master Simpanan</h1>
+    <p class="subtitle">Konfigurasi jenis simpanan, nominal standar (Rupiah), sifat wajib, dan aturan penarikan.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('simpanan.index') }}" class="btn btn-outline">← Transaksi Simpanan</a>
+  </div>
+</div>
+
+<div class="grid-1-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>{{ 'Ubah Jenis Simpanan' if edit_item else 'Tambah Jenis Simpanan' }}</h2>
+      {% if edit_item %}
+        <a href="{{ url_for('simpanan.master') }}" class="btn btn-xs btn-outline">Batal</a>
+      {% endif %}
+    </div>
+    <form method="post" action="{{ url_for('simpanan.master') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="form_action" value="{{ 'edit' if edit_item else 'create' }}" />
+      {% if edit_item %}
+        <input type="hidden" name="type_id" value="{{ edit_item.id }}" />
+        <div class="form-group">
+          <label>Kode</label>
+          <input type="text" value="{{ edit_item.code }}" disabled />
+        </div>
+      {% else %}
+        <div class="form-group">
+          <label for="code">Kode Unik</label>
+          <input type="text" id="code" name="code" required placeholder="contoh: hari_raya" />
+        </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="name">Nama Jenis Simpanan</label>
+        <input type="text" id="name" name="name" required value="{{ edit_item.name if edit_item else '' }}" placeholder="Simpanan Hari Raya" />
+      </div>
+
+      <div class="form-group">
+        <label for="default_amount">Nominal Standar</label>
+        <div class="input-rupiah-wrap">
+          <span class="input-rupiah-prefix">Rp</span>
+          <input type="text" inputmode="numeric" class="input-rupiah" id="default_amount" name="default_amount" value="{{ edit_item.default_amount | angka_id if edit_item else '0' }}" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Deskripsi</label>
+        <textarea id="description" name="description" rows="2">{{ edit_item.description or '' if edit_item else '' }}</textarea>
+      </div>
+
+      <label class="checkbox-inline">
+        <input type="checkbox" name="is_withdrawable" {% if not edit_item or edit_item.is_withdrawable %}checked{% endif %} /> Dapat ditarik oleh anggota
+      </label>
+
+      <label class="checkbox-inline">
+        <input type="checkbox" name="is_mandatory" {% if edit_item and edit_item.is_mandatory %}checked{% endif %} /> Simpanan wajib/rutin
+      </label>
+
+      <button type="submit" class="btn btn-primary">{{ 'Simpan Perubahan' if edit_item else 'Tambah Master Simpanan' }}</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Daftar Master Simpanan ({{ savings_types | length }})</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Kode</th>
+            <th>Nama Jenis</th>
+            <th class="text-right">Nominal Standar</th>
+            <th>Aturan</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for st in savings_types %}
+          <tr>
+            <td><code>{{ st.code }}</code></td>
+            <td>
+              <strong>{{ st.name }}</strong>
+              {% if st.description %}<div class="text-muted" style="font-size:0.78rem;">{{ st.description }}</div>{% endif %}
+            </td>
+            <td class="text-right">{{ st.default_amount | rupiah }}</td>
+            <td>
+              {% if st.is_withdrawable %}<span class="badge badge-info">Bisa Ditarik</span>{% else %}<span class="badge badge-neutral">Tidak Ditarik</span>{% endif %}
+              {% if st.is_mandatory %}<span class="badge badge-warning">Wajib</span>{% endif %}
+            </td>
+            <td>
+              <span class="badge {{ 'badge-success' if st.is_active else 'badge-danger' }}">
+                {{ 'Aktif' if st.is_active else 'Nonaktif' }}
+              </span>
+            </td>
+            <td class="actions-cell">
+              <a href="{{ url_for('simpanan.master', edit=st.id) }}" class="btn btn-xs btn-outline">Ubah</a>
+              <form method="post" action="{{ url_for('simpanan.toggle_master', type_id=st.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-xs {{ 'btn-danger-outline' if st.is_active else 'btn-success-outline' }}">
+                  {{ 'Nonaktifkan' if st.is_active else 'Aktifkan' }}
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty-cell">Belum ada master jenis simpanan.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

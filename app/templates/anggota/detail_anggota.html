@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% block title %}Detail Anggota {{ member.full_name }} - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Profil Anggota{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ member.full_name }}</h1>
+    <p class="subtitle">No. Anggota: {{ member.member_number }} • NIK: {{ member.nik }}</p>
+  </div>
+  <div class="header-actions">
+    {% if not is_own_profile %}
+      <a href="{{ url_for('anggota.index') }}" class="btn btn-outline">← Daftar Anggota</a>
+      <a href="{{ url_for('anggota.ubah', member_id=member.id) }}" class="btn btn-primary">Ubah Data & Akun</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if is_own_profile %}
+<section class="card">
+  <div class="card-header">
+    <h2>Perbarui Kontak & Password Saya</h2>
+  </div>
+  <form method="post" action="{{ url_for('anggota.profil_saya') }}" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-grid-3">
+      <div class="form-group">
+        <label for="phone">Nomor Telepon / WA</label>
+        <input type="text" inputmode="tel" id="phone" name="phone" value="{{ member.phone or '' }}" />
+      </div>
+      <div class="form-group">
+        <label for="address">Alamat</label>
+        <input type="text" id="address" name="address" value="{{ member.address or '' }}" />
+      </div>
+      <div class="form-group">
+        <label for="new_password">Ganti Password <small class="text-muted">(opsional)</small></label>
+        <input type="password" id="new_password" name="new_password" minlength="6" placeholder="Kosongkan jika tetap" />
+      </div>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary">Simpan Perubahan Pribadi</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>Informasi Pribadi</h2>
+      {% if member.is_active %}
+        <span class="badge badge-success">Aktif</span>
+      {% else %}
+        <span class="badge badge-danger">Nonaktif</span>
+      {% endif %}
+    </div>
+    <div class="detail-list">
+      <div class="detail-item"><small>No. Anggota</small><strong>{{ member.member_number }}</strong></div>
+      <div class="detail-item"><small>NIK</small><strong>{{ member.nik }}</strong></div>
+      <div class="detail-item"><small>Tanggal Bergabung</small><strong>{{ member.join_date | tanggal }}</strong></div>
+      <div class="detail-item"><small>Telepon</small><strong>{{ member.phone or '-' }}</strong></div>
+      <div class="detail-item"><small>Email</small><strong>{{ member.email or '-' }}</strong></div>
+      <div class="detail-item"><small>Username Login</small><strong>{{ member.user.username if member.user else 'Belum terhubung' }}</strong></div>
+    </div>
+    <div class="detail-item" style="margin-top: 0.85rem;">
+      <small>Alamat</small>
+      <strong>{{ member.address or '-' }}</strong>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Dokumen KTP</h2>
+    </div>
+    {% if member.ktp_photo_url %}
+      {% if member.ktp_photo_url.lower().endswith('.pdf') %}
+        <p><a href="{{ member.ktp_photo_url }}" target="_blank" class="btn btn-outline">Buka Dokumen KTP (PDF)</a></p>
+      {% else %}
+        <img src="{{ member.ktp_photo_url }}" alt="Foto KTP {{ member.full_name }}" class="preview-img" />
+      {% endif %}
+    {% else %}
+      <p class="text-muted">Foto KTP belum diunggah.</p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>Saldo Simpanan ({{ total_savings | rupiah }})</h2>
+      <a href="{{ url_for('simpanan.index', member_id=member.id) }}" class="btn btn-xs btn-outline">Kelola Simpanan</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Jenis Simpanan</th>
+            <th class="text-right">Saldo (Rupiah)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for acc in accounts %}
+          <tr>
+            <td>{{ acc.master_type.name if acc.master_type else acc.savings_type | title }}</td>
+            <td class="text-right"><strong>{{ acc.balance | rupiah }}</strong></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="2" class="empty-cell">Belum memiliki akun simpanan.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Riwayat Pinjaman ({{ loans | length }})</h2>
+      <a href="{{ url_for('pinjaman.index') }}" class="btn btn-xs btn-outline">Kelola Pinjaman</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No. Pinjaman</th>
+            <th class="text-right">Plafon</th>
+            <th>Tenor</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for loan in loans %}
+          <tr>
+            <td><a href="{{ url_for('pinjaman.detail', loan_id=loan.id) }}"><strong>{{ loan.loan_number }}</strong></a></td>
+            <td class="text-right">{{ loan.principal_amount | rupiah }}</td>
+            <td>{{ loan.tenor_months }} bulan</td>
+            <td><span class="badge badge-info">{{ loan.status | status_label }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="empty-cell">Belum ada riwayat pinjaman.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

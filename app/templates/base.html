@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>{% block title %}Koperasi Simpan Pinjam{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}" />
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% set current_page_title %}{% block page_title %}Sistem Koperasi Simpan Pinjam{% endblock %}{% endset %}
+  {% if current_user.is_authenticated %}
+  <div class="layout">
+    {% include 'components/_sidebar.html' %}
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+    <div class="main-wrapper">
+      {% include 'components/_navbar.html' %}
+      <main class="content">
+  {% else %}
+  <div class="auth-shell">
+  {% endif %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack {{ '' if current_user.is_authenticated else 'auth-flash' }}">
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+  {% if current_user.is_authenticated %}
+      </main>
+    </div>
+  </div>
+  {% include 'components/_bottom_nav.html' %}
+  {% else %}
+  </div>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% block title %}Master Pinjaman - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Master Produk Pinjaman{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Master Pinjaman</h1>
+    <p class="subtitle">Konfigurasi produk pinjaman: suku bunga, sistem bunga, batas plafon Rupiah, tenor, biaya admin, dan denda.</p>
+  </div>
+  <div class="header-actions">
+    <form method="post" action="{{ url_for('pinjaman.sync_default_master') }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <button type="submit" class="btn btn-secondary">Sinkronkan 5 Produk Standar</button>
+    </form>
+    <a href="{{ url_for('pinjaman.index') }}" class="btn btn-outline">← Daftar Pinjaman</a>
+  </div>
+</div>
+
+<div class="grid-1-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>{{ 'Ubah Produk Pinjaman' if edit_product else 'Tambah Produk Pinjaman' }}</h2>
+      {% if edit_product %}
+        <a href="{{ url_for('pinjaman.master') }}" class="btn btn-xs btn-outline">Batal</a>
+      {% endif %}
+    </div>
+    <form method="post" action="{{ url_for('pinjaman.master') }}" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="form_action" value="{{ 'edit' if edit_product else 'create' }}" />
+      {% if edit_product %}
+        <input type="hidden" name="product_id" value="{{ edit_product.id }}" />
+        <div class="form-group">
+          <label>Kode Produk</label>
+          <input type="text" value="{{ edit_product.code }}" disabled />
+        </div>
+      {% else %}
+        <div class="form-group">
+          <label for="code">Kode Produk</label>
+          <input type="text" id="code" name="code" required placeholder="contoh: PENDIDIKAN" />
+        </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="name">Nama Produk Pinjaman</label>
+        <input type="text" id="name" name="name" required value="{{ edit_product.name if edit_product else '' }}" placeholder="Pinjaman Pendidikan" />
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="interest_rate">Bunga (%/bulan)</label>
+          <input type="number" id="interest_rate" name="interest_rate" step="0.01" min="0" required value="{{ edit_product.interest_rate if edit_product else '1.50' }}" />
+        </div>
+        <div class="form-group">
+          <label for="interest_method">Sistem Bunga</label>
+          <input type="text" id="interest_method" value="Flat (tetap)" disabled />
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="min_amount">Plafon Minimal</label>
+          <div class="input-rupiah-wrap">
+            <span class="input-rupiah-prefix">Rp</span>
+            <input type="text" inputmode="numeric" class="input-rupiah" id="min_amount" name="min_amount" required value="{{ edit_product.min_amount | angka_id if edit_product else '500.000' }}" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="max_amount">Plafon Maksimal</label>
+          <div class="input-rupiah-wrap">
+            <span class="input-rupiah-prefix">Rp</span>
+            <input type="text" inputmode="numeric" class="input-rupiah" id="max_amount" name="max_amount" required value="{{ edit_product.max_amount | angka_id if edit_product else '50.000.000' }}" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="min_tenor">Tenor Min (bulan)</label>
+          <input type="number" id="min_tenor" name="min_tenor" min="1" required value="{{ edit_product.min_tenor if edit_product else 1 }}" />
+        </div>
+        <div class="form-group">
+          <label for="max_tenor">Tenor Maks (bulan)</label>
+          <input type="number" id="max_tenor" name="max_tenor" min="1" required value="{{ edit_product.max_tenor if edit_product else 12 }}" />
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label for="admin_fee_percent">Biaya Admin (%)</label>
+          <input type="number" id="admin_fee_percent" name="admin_fee_percent" step="0.1" min="0" value="{{ edit_product.admin_fee_percent if edit_product else '1.00' }}" />
+        </div>
+        <div class="form-group">
+          <label for="late_penalty_percent">Denda Telat (%)</label>
+          <input type="number" id="late_penalty_percent" name="late_penalty_percent" step="0.1" min="0" value="{{ edit_product.late_penalty_percent if edit_product else '0.50' }}" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="description">Deskripsi</label>
+        <textarea id="description" name="description" rows="2">{{ edit_product.description or '' if edit_product else '' }}</textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary">{{ 'Simpan Perubahan' if edit_product else 'Tambah Produk Pinjaman' }}</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Daftar Master Produk Pinjaman ({{ products | length }})</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Produk Pinjaman</th>
+            <th>Tenor</th>
+            <th>Bunga</th>
+            <th>Sistem Bunga</th>
+            <th>Plafon (Rupiah)</th>
+            <th>Status</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>
+              <strong>{{ p.name }}</strong><br />
+              <code>{{ p.code }}</code>
+            </td>
+            <td>{{ p.tenor_display }}</td>
+            <td><strong>{{ p.rate_display }}</strong></td>
+            <td><span class="badge badge-info">Flat</span></td>
+            <td>{{ p.min_amount | rupiah }}<br />s/d {{ p.max_amount | rupiah }}</td>
+            <td>
+              <span class="badge {{ 'badge-success' if p.is_active else 'badge-danger' }}">
+                {{ 'Aktif' if p.is_active else 'Nonaktif' }}
+              </span>
+            </td>
+            <td class="actions-cell">
+              <a href="{{ url_for('pinjaman.master', edit=p.id) }}" class="btn btn-xs btn-outline">Ubah</a>
+              <form method="post" action="{{ url_for('pinjaman.toggle_master', product_id=p.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-xs {{ 'btn-danger-outline' if p.is_active else 'btn-success-outline' }}">
+                  {{ 'Nonaktifkan' if p.is_active else 'Aktifkan' }}
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="empty-cell">Belum ada master produk pinjaman.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}500 Kesalahan Server{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>500 - Kesalahan Internal Server</h1>
+  <p class="subtitle">Terjadi kesalahan pada server. Silakan coba beberapa saat lagi.</p>
+  <p><a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Kembali ke Dashboard</a></p>
+</div>
+{% endblock %}

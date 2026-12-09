@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Bayar Angsuran #{{ schedule.installment_number }} - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Pembayaran Angsuran{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Pembayaran Angsuran Ke-{{ schedule.installment_number }}</h1>
+    <p class="subtitle">Pembayaran angsuran pinjaman {{ schedule.loan.loan_number }} milik {{ schedule.loan.member.full_name }}. Pilih tunai atau transfer; bukti wajib diunggah untuk pembayaran transfer.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('angsuran.index', loan_id=schedule.loan_id) }}" class="btn btn-outline">← Kembali ke Jadwal</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2>Rincian Tagihan Cicilan</h2>
+      <span class="badge {{ 'badge-danger' if schedule.status == 'overdue' else 'badge-warning' }}">
+        {{ schedule.status | status_label }}
+      </span>
+    </div>
+    <div class="detail-list">
+      <div class="detail-item"><small>Jatuh Tempo</small><strong>{{ schedule.due_date | tanggal }}</strong></div>
+      <div class="detail-item"><small>Pokok</small><strong>{{ schedule.principal_due | rupiah }}</strong></div>
+      <div class="detail-item"><small>Bunga</small><strong>{{ schedule.interest_due | rupiah }}</strong></div>
+      <div class="detail-item"><small>Denda</small><strong>{{ schedule.penalty_due | rupiah }}</strong></div>
+      <div class="detail-item"><small>Total Tagihan</small><strong>{{ schedule.total_due | rupiah }}</strong></div>
+      <div class="detail-item"><small>Sudah Terbayar</small><strong>{{ already_paid | rupiah }}</strong></div>
+    </div>
+    <div class="detail-item" style="margin-top:0.85rem;">
+      <small>Sisa Yang Harus Dibayar</small>
+      <strong>{{ remaining_due | rupiah }}</strong>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2>Form Input Pembayaran</h2>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="form-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="form-group">
+        <label for="payment_date">Tanggal Pembayaran</label>
+        <input type="date" id="payment_date" name="payment_date" value="{{ today_iso }}" required />
+      </div>
+
+      <div class="form-group">
+        <label for="amount_paid">Nominal Bayar (sesuai sisa tagihan)</label>
+        <div class="input-rupiah-wrap">
+          <span class="input-rupiah-prefix">Rp</span>
+          <input type="number" inputmode="decimal" step="0.01" min="0.01" id="amount_paid" name="amount_paid" value="{{ '%.2f' | format(remaining_due) }}" readonly required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="payment_method">Metode Pembayaran</label>
+        <select id="payment_method" name="payment_method" required>
+          <option value="" disabled selected>-- Pilih metode --</option>
+          <option value="transfer">Transfer Bank</option>
+          <option value="cash">Cash / Tunai</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="proof_file">Bukti Pembayaran (wajib untuk transfer; PNG/JPG/WEBP/PDF)</label>
+        <input type="file" id="proof_file" name="proof_file" accept=".png,.jpg,.jpeg,.webp,.pdf" />
+      </div>
+
+      {% if current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
+      <label class="checkbox-inline">
+        <input type="checkbox" name="auto_validate" checked /> Langsung validasi & catat kas masuk
+      </label>
+      {% endif %}
+
+      <button type="submit" class="btn btn-success">Simpan Pembayaran</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

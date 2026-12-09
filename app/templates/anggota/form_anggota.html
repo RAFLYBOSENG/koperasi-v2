@@ -1,0 +1,124 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Ubah Anggota' if member else 'Tambah Anggota' }} - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}{{ 'Ubah Data Anggota' if member else 'Registrasi Anggota Baru' }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ 'Ubah Data Anggota' if member else 'Registrasi Anggota Baru' }}</h1>
+    <p class="subtitle">Lengkapi identitas anggota dan unggah foto KTP bila tersedia.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('anggota.index') }}" class="btn btn-outline">← Kembali</a>
+  </div>
+</div>
+
+<section class="card">
+  <form method="post" enctype="multipart/form-data" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+    <div class="form-grid-2">
+      {% if not member %}
+      <div class="form-group">
+        <label for="member_number">No. Anggota <small class="text-muted">(kosongkan untuk otomatis)</small></label>
+        <input type="text" id="member_number" name="member_number" placeholder="Otomatis: ANG-YYYYMM-0001" />
+      </div>
+      {% else %}
+      <div class="form-group">
+        <label>No. Anggota</label>
+        <input type="text" value="{{ member.member_number }}" disabled />
+      </div>
+      {% endif %}
+
+      <div class="form-group">
+        <label for="nik">NIK (16 Digit)</label>
+        <input type="text" inputmode="numeric" id="nik" name="nik" required value="{{ member.nik if member else '' }}" placeholder="3201xxxxxxxxxxxx" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label for="full_name">Nama Lengkap</label>
+        <input type="text" id="full_name" name="full_name" required value="{{ member.full_name if member else '' }}" />
+      </div>
+
+      <div class="form-group">
+        <label for="join_date">Tanggal Bergabung</label>
+        <input type="date" id="join_date" name="join_date" required value="{{ member.join_date.isoformat() if member else today_iso }}" />
+      </div>
+    </div>
+
+    <div class="form-grid-2">
+      <div class="form-group">
+        <label for="phone">Nomor Telepon / WA</label>
+        <input type="text" inputmode="tel" id="phone" name="phone" value="{{ member.phone or '' if member else '' }}" placeholder="08xxxxxxxxxx" />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ member.email or '' if member else '' }}" placeholder="anggota@email.com" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="address">Alamat Lengkap</label>
+      <textarea id="address" name="address" rows="3">{{ member.address or '' if member else '' }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="ktp_photo">Foto KTP (PNG/JPG/WEBP/PDF)</label>
+      <input type="file" id="ktp_photo" name="ktp_photo" accept=".png,.jpg,.jpeg,.webp,.pdf" />
+      {% if member and member.ktp_photo_url %}
+        <small class="text-muted">Saat ini: <a href="{{ member.ktp_photo_url }}" target="_blank">Lihat Dokumen KTP</a></small>
+      {% endif %}
+    </div>
+
+    <div class="sub-panel">
+      {% if not member %}
+        <label class="checkbox-inline">
+          <input type="checkbox" name="create_user_account" checked /> Buatkan akun login Anggota otomatis
+        </label>
+        <div class="form-grid-2" style="margin-top: 0.75rem;">
+          <div class="form-group">
+            <label for="account_username">Username Login <small class="text-muted">(kosongkan = otomatis dari email/no. anggota)</small></label>
+            <input type="text" id="account_username" name="account_username" placeholder="contoh: budi" />
+          </div>
+          <div class="form-group">
+            <label for="account_password">Password Login <small class="text-muted">(kosongkan = Anggota@123)</small></label>
+            <input type="text" id="account_password" name="account_password" placeholder="Minimal 6 karakter (default: Anggota@123)" />
+          </div>
+        </div>
+      {% elif member.user %}
+        <h3>Pengaturan Akun Login Anggota</h3>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="account_username">Username Login</label>
+            <input type="text" id="account_username" name="account_username" value="{{ member.user.username }}" />
+          </div>
+          <div class="form-group">
+            <label for="account_password">Reset Password Baru <small class="text-muted">(kosongkan jika tidak diganti)</small></label>
+            <input type="text" id="account_password" name="account_password" placeholder="Isi untuk mengganti password anggota" />
+          </div>
+        </div>
+      {% else %}
+        <label class="checkbox-inline">
+          <input type="checkbox" name="create_user_account" checked /> Anggota ini belum punya akun login — buatkan sekarang
+        </label>
+        <div class="form-grid-2" style="margin-top: 0.75rem;">
+          <div class="form-group">
+            <label for="account_username">Username Login</label>
+            <input type="text" id="account_username" name="account_username" placeholder="contoh: anggota1" />
+          </div>
+          <div class="form-group">
+            <label for="account_password">Password Login <small class="text-muted">(default: Anggota@123)</small></label>
+            <input type="text" id="account_password" name="account_password" placeholder="Anggota@123" />
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary">{{ 'Simpan Perubahan' if member else 'Simpan Anggota' }}</button>
+    </div>
+  </form>
+</section>
+{% endblock %}
