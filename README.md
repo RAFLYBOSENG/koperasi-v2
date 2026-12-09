@@ -14,8 +14,7 @@ Aplikasi **Koperasi Simpan Pinjam** berbasis **Python (Flask + Jinja2)** dan **P
 
 ```text
 .
-├── api/
-│   └── index.py                     # Entrypoint WSGI untuk deployment Vercel
+├── index.py                         # Entrypoint Flask untuk deployment Vercel
 ├── app/
 │   ├── __init__.py                  # Flask Application Factory, filter Rupiah & registrasi Blueprint
 │   ├── config.py                    # Konfigurasi aplikasi & koneksi database
@@ -45,7 +44,8 @@ Aplikasi **Koperasi Simpan Pinjam** berbasis **Python (Flask + Jinja2)** dan **P
 │   │   ├── excel_io/
 │   │   └── notifications/
 │   ├── templates/                   # Template HTML Jinja2 sesuai nama modul
-│   └── static/                      # CSS (main.css), JS format Rupiah otomatis (main.js), & uploads
+│   └── static/uploads/              # Penyimpanan unggahan lokal untuk pengembangan
+├── public/static/                   # CSS dan JavaScript yang disajikan melalui CDN Vercel
 ├── migrations/                      # Migrasi database (Flask-Migrate / Alembic)
 ├── scripts/
 │   └── seed.py                      # Seeder akun awal, master simpanan, & 5 skema produk pinjaman

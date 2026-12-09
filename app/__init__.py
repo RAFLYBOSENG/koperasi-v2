@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from flask import Flask, redirect, render_template, url_for
+from pathlib import Path
+from flask import Flask, current_app, redirect, render_template, send_from_directory, url_for
 
 from app.config import CONFIG_MAP
 from app.core.utils import format_angka_id, format_date, format_rupiah
@@ -12,7 +13,7 @@ from app.extensions import csrf, db, login_manager, mail, migrate
 
 def create_app(config_name: str | None = None) -> Flask:
     """Membuat dan mengonfigurasi instance aplikasi Flask."""
-    app = Flask(__name__, template_folder="templates", static_folder="static")
+    app = Flask(__name__, template_folder="templates", static_folder=None)
 
     env = config_name or os.getenv("FLASK_ENV", "development")
     config_cls = CONFIG_MAP.get(env, CONFIG_MAP["development"])
@@ -144,6 +145,17 @@ def _register_error_handlers(app: Flask) -> None:
 
 
 def _register_root_routes(app: Flask) -> None:
+    @app.get("/static/<path:filename>")
+    def static_file(filename: str):
+        if filename.startswith("uploads/"):
+            upload_root = Path(current_app.config["UPLOAD_FOLDER"])
+            if not upload_root.is_absolute():
+                upload_root = Path(current_app.root_path).parent / upload_root
+            return send_from_directory(upload_root, filename[len("uploads/") :])
+
+        static_root = Path(current_app.root_path).parent / "public" / "static"
+        return send_from_directory(static_root, filename)
+
     @app.get("/")
     def index():
         return redirect(url_for("dashboard.index"))

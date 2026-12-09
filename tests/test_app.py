@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 from datetime import date, timedelta
 from decimal import Decimal
+from pathlib import Path
 import pytest
 
 from app import create_app
@@ -70,9 +71,25 @@ def test_app_factory_blueprints_and_rupiah_parser(app):
 
 
 def test_health_endpoint(client):
+    root_response = client.get("/")
+    assert root_response.status_code == 302
+    assert root_response.headers["Location"].endswith("/dashboard/")
+
     response = client.get("/health")
     assert response.status_code == 200
     assert response.get_json()["status"] == "ok"
+
+
+def test_static_assets_and_uploaded_files_are_served(client, app):
+    assert client.get("/static/css/main.css").status_code == 200
+    assert client.get("/static/js/main.js").status_code == 200
+
+    upload_dir = Path(app.config["UPLOAD_FOLDER"]) / "proofs"
+    upload_dir.mkdir(parents=True)
+    (upload_dir / "sample.txt").write_text("upload", encoding="utf-8")
+    response = client.get("/static/uploads/proofs/sample.txt")
+    assert response.status_code == 200
+    assert response.data == b"upload"
 
 
 def test_shu_allocation_and_member_shares_use_new_composition(app):
