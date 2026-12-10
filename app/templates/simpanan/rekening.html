@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Saldo Rekening Simpanan - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Saldo Rekening Simpanan{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Saldo Rekening Simpanan</h1>
+    <p class="subtitle">Periksa saldo aktif untuk setiap jenis simpanan.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('simpanan.index') }}" class="btn btn-outline">Kembali ke Simpanan</a>
+    <a href="{{ url_for('simpanan.riwayat') }}" class="btn btn-outline">Riwayat Transaksi</a>
+  </div>
+</div>
+<section class="card">
+  <div class="card-header">
+    <h2>{{ accounts | length }} Rekening</h2>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>No. Anggota</th>
+          <th>Nama Anggota</th>
+          <th>Jenis Simpanan</th>
+          <th class="text-right">Saldo Aktif (Rupiah)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for acc in accounts %}
+        <tr>
+          <td>{{ acc.member.member_number }}</td>
+          <td>{{ acc.member.full_name }}</td>
+          <td>{{ acc.master_type.name if acc.master_type else acc.savings_type | title }}</td>
+          <td class="text-right"><strong>{{ acc.balance | rupiah }}</strong></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" class="empty-cell">Belum ada rekening simpanan.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

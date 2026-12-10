@@ -620,6 +620,7 @@ def test_validation_guards_and_member_role_isolation(app, client):
     res = login_as(client, member_no, "password123")
     assert res.status_code == 200
     assert b"Halo, Andi Wijaya" in res.data
+    assert b"Estimasi SHU Saya" not in res.data
 
     assert client.get("/anggota/").status_code == 403
     assert client.get("/laporan/").status_code == 403
@@ -627,9 +628,17 @@ def test_validation_guards_and_member_role_isolation(app, client):
     assert client.get("/auth/users").status_code == 403
     assert client.get("/anggota/profil").status_code == 200
     assert client.get("/simpanan/").status_code == 200
+    savings_home = client.get("/simpanan/")
+    assert b"Riwayat Transaksi Simpanan" not in savings_home.data
+    assert client.get("/simpanan/riwayat").status_code == 200
+    assert b"Riwayat Transaksi Simpanan" in client.get("/simpanan/riwayat").data
+    assert client.get("/simpanan/rekening").status_code == 200
     assert client.get("/pinjaman/").status_code == 200
+    assert b"Daftar Skema Produk Pinjaman" not in client.get("/pinjaman/").data
+    assert b"Skema Produk Pinjaman" in client.get("/pinjaman/produk").data
     assert client.get("/angsuran/").status_code == 200
-    assert client.get("/laporan/shu-saya").status_code == 200
+    assert b"Riwayat Pembayaran Cicilan" in client.get("/angsuran/riwayat").data
+    assert client.get("/laporan/shu-saya").status_code == 403
 
     res_dep = client.post(
         "/simpanan/setor",

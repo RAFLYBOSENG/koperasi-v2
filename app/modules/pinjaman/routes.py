@@ -59,6 +59,15 @@ def index():
     )
 
 
+@pinjaman_bp.get("/produk")
+@login_required
+def produk():
+    if not LoanProduct.query.filter_by(code="JANGKA_PENDEK").first():
+        loan_product_service.sync_default_products()
+    products = loan_product_service.list_products(active_only=True)
+    return render_template("pinjaman/produk.html", products=products)
+
+
 @pinjaman_bp.route("/master", methods=["GET", "POST"])
 @role_required(*MASTER_ROLES)
 def master():

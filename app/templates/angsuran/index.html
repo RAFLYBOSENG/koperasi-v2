@@ -7,6 +7,9 @@
     <h1>Jadwal Angsuran & Pembayaran</h1>
     <p class="subtitle">Pantau jadwal cicilan pinjaman dalam Rupiah, input pembayaran dengan bukti bayar, dan validasi pelunasan.</p>
   </div>
+  <div class="header-actions">
+    <a href="{{ url_for('angsuran.riwayat') }}" class="btn btn-outline">Riwayat Pembayaran</a>
+  </div>
 </div>
 
 <div class="kpi-grid">
@@ -99,71 +102,6 @@
         </tr>
         {% else %}
         <tr><td colspan="10" class="empty-cell">Belum ada jadwal angsuran. Jadwal dibuat otomatis setelah pinjaman dicairkan; status disetujui saja belum membuat jadwal.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section class="card">
-  <div class="card-header">
-    <h2>Riwayat & Validasi Pembayaran Angsuran ({{ payments | length }})</h2>
-  </div>
-  <div class="table-wrap">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>No. Kwitansi</th>
-          <th>Tgl Bayar</th>
-          <th>Pinjaman / Cicilan</th>
-          <th>Anggota</th>
-          <th>Metode</th>
-          <th class="text-right">Nominal Bayar</th>
-          <th>Bukti</th>
-          <th>Status</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for pay in payments %}
-        <tr>
-          <td><strong>{{ pay.receipt_number }}</strong></td>
-          <td>{{ pay.payment_date | tanggal }}</td>
-          <td>{{ pay.schedule.loan.loan_number }} (#{{ pay.schedule.installment_number }})</td>
-          <td>{{ pay.schedule.loan.member.full_name }}</td>
-          <td>{{ pay.payment_method | metode_label }}</td>
-          <td class="text-right"><strong>{{ pay.amount_paid | rupiah }}</strong></td>
-          <td>
-            {% if pay.proof_url %}
-              <a href="{{ pay.proof_url }}" target="_blank" class="btn btn-xs btn-outline">Lihat</a>
-            {% else %}
-              -
-            {% endif %}
-          </td>
-          <td>
-            <span class="badge {{ 'badge-success' if pay.validation_status == 'approved' else ('badge-danger' if pay.validation_status == 'rejected' else 'badge-warning') }}">
-              {{ pay.validation_status | status_label }}
-            </span>
-          </td>
-          <td class="actions-cell">
-            {% if pay.validation_status == 'pending' and current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
-              <form method="post" action="{{ url_for('angsuran.validasi_pembayaran', payment_id=pay.id) }}" class="inline-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                <input type="hidden" name="decision" value="approved" />
-                <button type="submit" class="btn btn-xs btn-success">Validasi</button>
-              </form>
-              <form method="post" action="{{ url_for('angsuran.validasi_pembayaran', payment_id=pay.id) }}" class="inline-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                <input type="hidden" name="decision" value="rejected" />
-                <button type="submit" class="btn btn-xs btn-danger-outline" data-confirm="Tolak pembayaran {{ pay.receipt_number }}?">Tolak</button>
-              </form>
-            {% else %}
-              <small class="text-muted">{{ pay.validator.username if pay.validator else '-' }}</small>
-            {% endif %}
-          </td>
-        </tr>
-        {% else %}
-        <tr><td colspan="9" class="empty-cell">Belum ada riwayat pembayaran angsuran.</td></tr>
         {% endfor %}
       </tbody>
     </table>

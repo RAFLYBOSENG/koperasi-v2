@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Riwayat Simpanan - Koperasi Simpan Pinjam{% endblock %}
+{% block page_title %}Riwayat Transaksi Simpanan{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Riwayat Transaksi Simpanan</h1>
+    <p class="subtitle">Cari setoran dan penarikan, beserta status validasinya.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('simpanan.index') }}" class="btn btn-outline">Kembali ke Simpanan</a>
+    <a href="{{ url_for('simpanan.rekening') }}" class="btn btn-outline">Lihat Saldo Rekening</a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2>{{ transactions | length }} Transaksi</h2>
+    <form method="get" class="filter-bar">
+      {% if current_user.role != UserRole.ANGGOTA %}
+      <select name="member_id">
+        <option value="">Semua Anggota</option>
+        {% for m in active_members %}
+          <option value="{{ m.id }}" {% if selected_member_id == m.id %}selected{% endif %}>{{ m.full_name }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <select name="savings_type">
+        <option value="">Semua Jenis</option>
+        {% for st in savings_types %}
+          <option value="{{ st.code }}" {% if selected_type == st.code %}selected{% endif %}>{{ st.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status">
+        <option value="">Semua Status</option>
+        <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Menunggu Validasi</option>
+        <option value="approved" {% if selected_status == 'approved' %}selected{% endif %}>Disetujui</option>
+        <option value="rejected" {% if selected_status == 'rejected' %}selected{% endif %}>Ditolak</option>
+      </select>
+      <button type="submit" class="btn btn-sm btn-secondary">Filter</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Kode Ref</th>
+          <th>Tanggal</th>
+          <th>Anggota</th>
+          <th>Jenis Simpanan</th>
+          <th>Transaksi</th>
+          <th>Metode</th>
+          <th class="text-right">Nominal (Rupiah)</th>
+          <th>Bukti</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in transactions %}
+        <tr>
+          <td><strong>{{ tx.reference_code }}</strong></td>
+          <td>{{ tx.transaction_date | tanggal }}</td>
+          <td>{{ tx.account.member.full_name }}</td>
+          <td>{{ tx.account.master_type.name if tx.account.master_type else tx.account.savings_type | title }}</td>
+          <td><span class="badge {{ 'badge-success' if tx.transaction_type == 'deposit' else 'badge-warning' }}">{{ tx.transaction_type | status_label }}</span></td>
+          <td>{{ tx.payment_method | metode_label }}</td>
+          <td class="text-right"><strong>{{ tx.amount | rupiah }}</strong></td>
+          <td>
+            {% if tx.proof_url %}
+              <a href="{{ tx.proof_url }}" target="_blank" class="btn btn-xs btn-outline">Lihat</a>
+            {% else %}
+              -
+            {% endif %}
+          </td>
+          <td><span class="badge {{ 'badge-success' if tx.validation_status == 'approved' else ('badge-danger' if tx.validation_status == 'rejected' else 'badge-warning') }}">{{ tx.validation_status | status_label }}</span></td>
+          <td class="actions-cell">
+            {% if tx.validation_status == 'pending' and current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
+              <form method="post" action="{{ url_for('simpanan.validasi', transaction_id=tx.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="decision" value="approved" />
+                <button type="submit" class="btn btn-xs btn-success">Setujui</button>
+              </form>
+              <form method="post" action="{{ url_for('simpanan.validasi', transaction_id=tx.id) }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <input type="hidden" name="decision" value="rejected" />
+                <button type="submit" class="btn btn-xs btn-danger-outline" data-confirm="Tolak transaksi {{ tx.reference_code }}?">Tolak</button>
+              </form>
+            {% else %}
+              <small class="text-muted">{{ tx.validator.username if tx.validator else '-' }}</small>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="10" class="empty-cell">Belum ada transaksi simpanan.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

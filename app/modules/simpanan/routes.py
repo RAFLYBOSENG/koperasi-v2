@@ -29,12 +29,16 @@ def index():
 
     if current_user.role == UserRole.ANGGOTA:
         member_id = current_user.member_profile.id if current_user.member_profile else -1
+    if status or savings_type:
+        return redirect(
+            url_for(
+                "simpanan.riwayat",
+                member_id=member_id if current_user.role != UserRole.ANGGOTA else None,
+                status=status,
+                savings_type=savings_type,
+            )
+        )
 
-    transactions = savings_service.list_transactions(
-        member_id=member_id,
-        status=status or None,
-        savings_type=savings_type or None,
-    )
     active_members = Member.query.filter_by(is_active=True).order_by(Member.full_name.asc()).all()
     savings_types = savings_master_service.list_types(active_only=True)
 
@@ -61,15 +65,54 @@ def index():
 
     return render_template(
         "simpanan/index.html",
-        transactions=transactions,
         accounts=accounts,
         active_members=active_members,
         savings_types=savings_types,
         summary_by_type=summary_by_type,
         total_all_savings=total_all_savings,
         selected_member_id=member_id,
+    )
+
+
+@simpanan_bp.get("/riwayat")
+@login_required
+def riwayat():
+    member_id = request.args.get("member_id", type=int)
+    if current_user.role == UserRole.ANGGOTA:
+        member_id = current_user.member_profile.id if current_user.member_profile else -1
+
+    status = request.args.get("status", "").strip()
+    savings_type = request.args.get("savings_type", "").strip()
+    transactions = savings_service.list_transactions(
+        member_id=member_id,
+        status=status or None,
+        savings_type=savings_type or None,
+    )
+    return render_template(
+        "simpanan/riwayat.html",
+        transactions=transactions,
+        active_members=Member.query.filter_by(is_active=True).order_by(Member.full_name.asc()).all(),
+        savings_types=savings_master_service.list_types(active_only=True),
+        selected_member_id=member_id,
         selected_status=status,
         selected_type=savings_type,
+    )
+
+
+@simpanan_bp.get("/rekening")
+@login_required
+def rekening():
+    member_id = request.args.get("member_id", type=int)
+    if current_user.role == UserRole.ANGGOTA:
+        member_id = current_user.member_profile.id if current_user.member_profile else -1
+
+    accounts_q = SavingsAccount.query.join(Member)
+    if member_id:
+        accounts_q = accounts_q.filter(SavingsAccount.member_id == member_id)
+    accounts = accounts_q.order_by(Member.full_name.asc(), SavingsAccount.savings_type.asc()).all()
+    return render_template(
+        "simpanan/rekening.html",
+        accounts=accounts,
     )
 
 

@@ -72,6 +72,22 @@ def index():
     )
 
 
+@angsuran_bp.get("/riwayat")
+@login_required
+def riwayat():
+    member_id = None
+    if current_user.role == UserRole.ANGGOTA:
+        member_id = current_user.member_profile.id if current_user.member_profile else -1
+
+    status = request.args.get("status", "").strip()
+    payments = installment_service.list_payments(member_id=member_id, status=status or None)
+    return render_template(
+        "angsuran/riwayat.html",
+        payments=payments,
+        selected_status=status,
+    )
+
+
 @angsuran_bp.route("/<int:schedule_id>/bayar", methods=["GET", "POST"])
 @role_required(*PAY_ROLES)
 def bayar(schedule_id: int):

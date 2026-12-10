@@ -1039,8 +1039,7 @@ td.actions-cell > * + * {
   }
 
   .nav-toggle {
-    width: 36px;
-    height: 36px;
+    display: none;
   }
 
   .navbar-title {

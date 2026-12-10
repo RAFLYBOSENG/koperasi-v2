@@ -2,7 +2,7 @@
 
 from datetime import date
 from flask import abort, redirect, render_template, request, url_for
-from flask_login import current_user, login_required
+from flask_login import current_user
 
 from app.core.decorators import role_required
 from app.core.utils import parse_date
@@ -79,7 +79,7 @@ def index():
 
 
 @laporan_bp.get("/shu-saya")
-@login_required
+@role_required(*REPORT_ROLES)
 def shu_saya():
     """Halaman Estimasi SHU Pribadi untuk Anggota."""
     fiscal_year = request.args.get("fiscal_year", type=int) or date.today().year

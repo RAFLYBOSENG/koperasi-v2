@@ -8,7 +8,7 @@ Aplikasi **Koperasi Simpan Pinjam** berbasis **Python (Flask + Jinja2)** dan **P
 |------|-----------------|
 | **Superadmin** | Akses penuh seluruh modul + Manajemen User & Role (`/auth/users`) |
 | **Ketua** | Menyetujui & mencairkan pinjaman, kelola data anggota, master & validasi transaksi simpanan/angsuran, kas koperasi, laporan strategis, dan SHU |
-| **Anggota** | Dashboard pribadi, data pribadi, pengajuan simpanan & pinjaman mandiri, pembayaran cicilan mandiri, serta melihat estimasi SHU pribadi |
+| **Anggota** | Dashboard pribadi, data pribadi, pengajuan simpanan & pinjaman mandiri, dan pembayaran cicilan mandiri |
 
 ## Struktur Direktori
 

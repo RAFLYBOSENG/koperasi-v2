@@ -161,7 +161,6 @@ class DashboardService:
             Decimal("0.00"),
         )
 
-        shu_member = self.report_service.calculate_member_shu(member.id, today.year)
         recent_savings = self.savings_service.list_transactions(member_id=member.id)[:5]
 
         return {
@@ -176,6 +175,5 @@ class DashboardService:
             "sisa_cicilan": sisa_cicilan,
             "jumlah_tunggakan": len(overdue_schedules),
             "total_tunggakan": total_tunggakan,
-            "estimasi_shu_saya": shu_member["total_member_shu"],
             "recent_savings": recent_savings,
         }

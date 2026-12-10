@@ -9,7 +9,12 @@
   </div>
   {% if current_user.role in [UserRole.SUPERADMIN, 'admin', UserRole.KETUA] %}
   <div class="header-actions">
+    <a href="{{ url_for('pinjaman.produk') }}" class="btn btn-outline">Lihat Skema Produk</a>
     <a href="{{ url_for('pinjaman.master') }}" class="btn btn-outline">Kelola Master Pinjaman</a>
+  </div>
+  {% else %}
+  <div class="header-actions">
+    <a href="{{ url_for('pinjaman.produk') }}" class="btn btn-outline">Lihat Skema Produk</a>
   </div>
   {% endif %}
 </div>
@@ -31,38 +36,6 @@
     <div class="kpi-sub">Aktif berjalan / sudah lunas</div>
   </div>
 </div>
-
-<section class="card">
-  <div class="card-header">
-    <h2>Daftar Skema Produk Pinjaman</h2>
-  </div>
-  <div class="table-wrap">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>No</th>
-          <th>Produk Pinjaman</th>
-          <th>Tenor</th>
-          <th>Bunga</th>
-          <th>Sistem Bunga</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for p in products %}
-        <tr>
-          <td>{{ loop.index }}</td>
-          <td><strong>{{ p.name }}</strong></td>
-          <td>{{ p.tenor_display }}</td>
-          <td><strong>{{ p.rate_display }}</strong></td>
-          <td><span class="badge badge-info">Flat</span></td>
-        </tr>
-        {% else %}
-        <tr><td colspan="5" class="empty-cell">Belum ada produk pinjaman aktif.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
 
 <section class="card">
   <div class="card-header">
